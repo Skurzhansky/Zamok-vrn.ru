@@ -106,6 +106,7 @@
   function b64encode(str) { return btoa(unescape(encodeURIComponent(str))); }
 
   // два бэкенда: Netlify Git Gateway (логин) или прямой GitHub API (токен)
+  var NETLIFY = 'https://zamok-vrn.netlify.app';
   var GH_REPO = 'https://api.github.com/repos/Skurzhansky/Zamok-vrn.ru/contents/';
   async function authHeaders() {
     if (ghToken) return { 'Authorization': 'Bearer ' + ghToken };
@@ -116,10 +117,10 @@
   function apiUrl(path) {
     return ghToken
       ? GH_REPO + path + (path.indexOf('?') < 0 ? '?ref=' + BRANCH : '')
-      : location.origin + '/.netlify/git/github/contents/' + path + '?ref=' + BRANCH;
+      : NETLIFY + '/.netlify/git/github/contents/' + path + '?ref=' + BRANCH;
   }
   function apiPutUrl(path) {
-    return ghToken ? GH_REPO + path : location.origin + '/.netlify/git/github/contents/' + path;
+    return ghToken ? GH_REPO + path : NETLIFY + '/.netlify/git/github/contents/' + path;
   }
   async function api(path, opts) {
     opts = opts || {};
