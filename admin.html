@@ -34,12 +34,13 @@
   #welcome p { color:var(--muted); max-width:56ch; }
   #welcome .note { font-size:13px; color:var(--muted); max-width:56ch; }
   #welcome code { background:#fff; padding:2px 7px; border-radius:6px; }
+  .loginrow { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+  .loginrow input { width:200px; padding:12px 16px; border:0; border-radius:10px; font-size:15px; box-shadow:0 2px 10px rgba(23,34,55,.12); }
   .btn { font-family:"Montserrat",sans-serif; font-weight:700; font-size:16px; background:var(--orange); color:#fff; border:0; border-radius:999px; padding:14px 30px; cursor:pointer; }
   .btn:hover { background:var(--orange-d); }
   .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--navy); color:#fff; padding:12px 22px; border-radius:10px; font-size:14px; opacity:0; pointer-events:none; transition:opacity .3s; z-index:99; }
   .toast.show { opacity:1; }
 </style>
-<script src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
 </head>
 <body>
 
@@ -57,8 +58,12 @@
   <div id="welcome">
     <h1>Редактор сайта</h1>
     <p>Войдите по email и паролю, на которые вас пригласили. Правки сохраняются на сайт автоматически — обновление занимает пару минут.</p>
-    <button class="btn" id="btnLogin">Войти</button>
-    <p class="note">Нет приглашения? Попросите администратора сайта выслать его на вашу почту.</p>
+    <div class="loginrow">
+      <input type="email" id="loginEmail" placeholder="Email" autocomplete="username">
+      <input type="password" id="loginPass" placeholder="Пароль" autocomplete="current-password">
+      <button class="btn" id="btnLogin">Войти</button>
+    </div>
+    <p class="note" id="loginMsg">Нет приглашения? Попросите администратора сайта выслать его на вашу почту.</p>
     <details style="margin-top:14px;max-width:56ch;">
       <summary style="cursor:pointer;font-size:13px;color:var(--muted);">Вход по GitHub-токену (пока сайт тестируется на GitHub Pages)</summary>
       <div style="display:flex;gap:10px;margin-top:10px;justify-content:center;">
@@ -91,6 +96,9 @@
   var pendingImg = null;
   var dirty = false;
   var ghToken = localStorage.getItem('zvrn_gh_token') || '';
+  var jwt = localStorage.getItem('zvrn_jwt') || '';
+  var jwtRefresh = localStorage.getItem('zvrn_refresh') || '';
+  var jwtExp = parseInt(localStorage.getItem('zvrn_exp') || '0', 10);
 
   function say(msg) {
     toast.textContent = msg;
@@ -108,11 +116,23 @@
   // два бэкенда: Netlify Git Gateway (логин) или прямой GitHub API (токен)
   var NETLIFY = 'https://zamok-vrn.netlify.app';
   var GH_REPO = 'https://api.github.com/repos/Skurzhansky/Zamok-vrn.ru/contents/';
+  async function refreshJwt() {
+    if (!jwtRefresh || Date.now() < jwtExp - 60000) return jwt;
+    var r = await fetch(NETLIFY + '/.netlify/identity/token', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ grant_type: 'refresh_token', refresh_token: jwtRefresh })
+    });
+    if (!r.ok) throw new Error('Сессия истекла — войдите заново');
+    var j = await r.json();
+    jwt = j.access_token; jwtRefresh = j.refresh_token; jwtExp = Date.now() + (j.expires_in || 3600) * 1000;
+    localStorage.setItem('zvrn_jwt', jwt); localStorage.setItem('zvrn_refresh', jwtRefresh); localStorage.setItem('zvrn_exp', String(jwtExp));
+    return jwt;
+  }
   async function authHeaders() {
     if (ghToken) return { 'Authorization': 'Bearer ' + ghToken };
-    var user = netlifyIdentity.currentUser();
-    if (!user) throw new Error('Сессия закончилась — войдите заново');
-    return { 'Authorization': 'Bearer ' + (await user.jwt()) };
+    var t = await refreshJwt();
+    if (!t) throw new Error('Сессия закончилась — войдите заново');
+    return { 'Authorization': 'Bearer ' + t };
   }
   function apiUrl(path) {
     return ghToken
@@ -323,7 +343,22 @@
     } catch (e) { say('Ошибка сохранения: ' + e.message); }
   }
 
-  document.getElementById('btnLogin').addEventListener('click', function () { netlifyIdentity.open('login'); });
+  document.getElementById('btnLogin').addEventListener('click', async function () {
+    var msg = document.getElementById('loginMsg');
+    msg.textContent = 'Вхожу…';
+    try {
+      var r = await fetch(NETLIFY + '/.netlify/identity/token', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ grant_type: 'password', username: document.getElementById('loginEmail').value.trim(), password: document.getElementById('loginPass').value })
+      });
+      if (!r.ok) { msg.textContent = 'Неверный email или пароль.'; return; }
+      var j = await r.json();
+      jwt = j.access_token; jwtRefresh = j.refresh_token; jwtExp = Date.now() + (j.expires_in || 3600) * 1000;
+      localStorage.setItem('zvrn_jwt', jwt); localStorage.setItem('zvrn_refresh', jwtRefresh); localStorage.setItem('zvrn_exp', String(jwtExp));
+      boot();
+    } catch (e) { msg.textContent = 'Ошибка входа: ' + e.message; }
+  });
+  document.getElementById('loginPass').addEventListener('keydown', function (e) { if (e.key === 'Enter') document.getElementById('btnLogin').click(); });
   var btnToken = document.getElementById('btnToken');
   if (btnToken) btnToken.addEventListener('click', function () {
     var v = document.getElementById('tokenInput').value.trim();
@@ -333,18 +368,14 @@
   btnSave.addEventListener('click', savePage);
   btnLogout.addEventListener('click', function () {
     ghToken = ''; localStorage.removeItem('zvrn_gh_token');
-    if (netlifyIdentity.currentUser()) netlifyIdentity.logout(); else location.reload();
+    localStorage.removeItem('zvrn_jwt'); localStorage.removeItem('zvrn_refresh'); localStorage.removeItem('zvrn_exp'); location.reload();
   });
   pageSelect.addEventListener('change', function () { loadPage(pageSelect.value); });
   window.addEventListener('beforeunload', function (e) {
     if (dirty) { e.preventDefault(); e.returnValue = ''; }
   });
 
-  netlifyIdentity.on('login', function () { netlifyIdentity.close(); boot(); });
-  netlifyIdentity.on('logout', function () { location.reload(); });
-  netlifyIdentity.on('init', function (user) { if (user) boot(); });
-  if (typeof netlifyIdentity !== 'undefined') { netlifyIdentity.init({ APIUrl: NETLIFY + '/.netlify/identity' }); }
-  if (ghToken) boot();
+  if (jwt || ghToken) boot();
 })();
 </script>
 </body>
