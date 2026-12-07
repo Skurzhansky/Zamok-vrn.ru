@@ -349,9 +349,9 @@
     try {
       var r = await fetch(NETLIFY + '/.netlify/identity/token', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ grant_type: 'password', username: document.getElementById('loginEmail').value.trim(), password: document.getElementById('loginPass').value })
+        body: JSON.stringify({ grant_type: 'password', email: document.getElementById('loginEmail').value.trim(), password: document.getElementById('loginPass').value })
       });
-      if (!r.ok) { msg.textContent = 'Неверный email или пароль.'; return; }
+      if (!r.ok) { var ej = {}; try { ej = await r.json(); } catch(_){} msg.textContent = 'Неверный email или пароль. (' + (ej.error_description || ej.msg || ('HTTP ' + r.status)) + ')'; return; }
       var j = await r.json();
       jwt = j.access_token; jwtRefresh = j.refresh_token; jwtExp = Date.now() + (j.expires_in || 3600) * 1000;
       localStorage.setItem('zvrn_jwt', jwt); localStorage.setItem('zvrn_refresh', jwtRefresh); localStorage.setItem('zvrn_exp', String(jwtExp));
