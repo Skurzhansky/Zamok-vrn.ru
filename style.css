@@ -387,3 +387,5 @@ a.contact-big:hover { color: var(--orange); }
 .msg-btn.tg:hover { border-color: #229ed9; }
 .msg-btn.wa:hover { border-color: #25d366; }
 .msg-btn.max:hover { border-color: #7b61ff; }
+.msg-btn.mail { color: var(--navy); }
+.msg-btn.mail:hover { border-color: var(--navy); }
