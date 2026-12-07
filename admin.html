@@ -160,7 +160,7 @@
       currentSha = f.sha;
       var html = decodeURIComponent(escape(atob(f.content.replace(/\n/g, ''))));
       if (!/<base /i.test(html)) {
-        html = html.replace(/<head>/i, '<head><base href="https://' + OWNER.toLowerCase() + '.github.io/' + REPO + '/">');
+        html = html.replace(/<head>/i, '<head><base href="' + location.href.replace(/[^/]*$/, '') + '">');
       }
       frame.srcdoc = html;
       setDirty(false);
