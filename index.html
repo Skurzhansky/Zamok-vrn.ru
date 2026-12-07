@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Вскрытие замков в Воронеже · zamok·vrn · выезд мастера Ильи</title>
+<meta name="description" content="Аварийное вскрытие дверей, автомобилей и сейфов в Воронеже. Установка, замена и ремонт замков. Мастер Илья, выезд по городу, условия до начала работ.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&family=Oranienbaum&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23062b8a'/><circle cx='50' cy='50' r='26' fill='none' stroke='%23f2ead6' stroke-width='8'/><rect x='44' y='44' width='12' height='12' fill='%23f2ead6'/></svg>">
+</head>
+<body>
+
+<header class="site-head">
+  <a class="brand" href="index.html">zamok<span>·</span>vrn</a>
+  <nav class="site-nav" id="siteNav" aria-label="Основная навигация">
+    <a href="index.html#services">Услуги</a>
+    <a href="index.html#prices">Цены</a>
+    <a href="kontakty.html">Контакты</a>
+  </nav>
+  <a class="btn btn-dark head-cta" href="tel:+79610311690">+7 961 031-16-90</a>
+  <button class="nav-burger" id="navBurger" aria-label="Меню" aria-expanded="false"><svg width="26" height="18" viewBox="0 0 26 18" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M1 1h24M1 9h24M1 17h24"/></svg></button>
+</header>
+
+<main>
+
+<!-- ============ HERO: объявление на стене ============ -->
+<div class="hero">
+  <div class="hero-card">
+    <div style="display:flex; align-items:baseline;">
+      <span class="wordmark">zamok<span>·</span>vrn</span>
+    </div>
+    <h1>Вскрытие замков<br>в Воронеже</h1>
+    <p class="lead t-lead">Дверь захлопнулась, ключи внутри, не открывается машина или сейф? Илья приедет по Воронеже и разберётся: сначала смотрит на замок, потом открывает его целым.</p>
+    <div class="hero-actions">
+      <a class="btn btn-lg" href="tel:+79610311690">Позвонить мастеру</a>
+      <div class="hero-channels">
+        <a href="https://youtube.com/channel/UC8yWzru6_taYqFvdBQHx0vw" rel="noopener">YouTube</a>
+        <a href="mailto:rusproductionshow@gmail.com">Почта</a>
+      </div>
+    </div>
+    <div class="strips" role="group" aria-label="Отрывные полоски с номером телефона">
+      <a class="strip" href="tel:+79610311690" data-copy="+79610311690" title="Отрвать полоску и позвонить">+7 961 031-16-90</a>
+      <a class="strip" href="tel:+79610311690" data-copy="+79610311690" title="Отрвать полоску и позвонить">+7 961 031-16-90</a>
+      <a class="strip" href="tel:+79610311690" data-copy="+79610311690" title="Отрвать полоску и позвонить">+7 961 031-16-90</a>
+      <a class="strip" href="tel:+79610311690" data-copy="+79610311690" title="Отрвать полоску и позвонить">+7 961 031-16-90</a>
+      <a class="strip" href="tel:+79610311690" data-copy="+79610311690" title="Отрвать полоску и позвонить">+7 961 031-16-90</a>
+    </div>
+    <p class="strips-note">Отрывные полоски как на подъездном объявлении: оторвите, и номер всегда под рукой.</p>
+  </div>
+  <figure class="hero-photo drift" style="margin:0;">
+    <video src="assets/lock-turn.mp4" poster="assets/gen-cylinder-lock.jpg" width="1200" height="1600" autoplay muted loop playsinline aria-label="Ключ проворачивается в цилиндровом замке"></video>
+    <figcaption>Механизм цилиндрового замка</figcaption>
+  </figure>
+</div>
+
+<!-- ============ CALLBACK: карточка-ответ ============ -->
+<section class="block cta-field" id="callback">
+  <div class="wrap grid cta-grid">
+    <p class="cta-note reveal">Ситуация срочная? Оставьте телефон: Илья перезвонит в течение нескольких минут, уточнит адрес и скажет, сможете ли приехать. Заявка ни к чему не обязывает.</p>
+    <div class="reply-card reveal reveal-d1" style="grid-column: 6 / 13;">
+      <h2>Заказать обратный звонок</h2>
+      <p class="sub">Укажите телефон и что случилось: перезвоним и уточним детали выезда по Воронеже.</p>
+      <form id="callbackForm" action="mailto:rusproductionshow@gmail.com" method="post" enctype="text/plain">
+        <div class="field">
+          <label for="cb-name">Ваше имя</label>
+          <input type="text" id="cb-name" name="name" autocomplete="name" placeholder="Как к вам обращаться">
+        </div>
+        <div class="field">
+          <label for="cb-phone">Номер телефона *</label>
+          <input type="tel" id="cb-phone" name="phone" required autocomplete="tel" placeholder="+7 ___ ___-__-__">
+        </div>
+        <div class="field">
+          <label for="cb-service">Услуга</label>
+          <select id="cb-service" name="service">
+            <option>Вскрытие двери</option>
+            <option>Вскрытие автомобиля</option>
+            <option>Вскрытие сейфа</option>
+            <option>Установка замка</option>
+            <option>Замена замка / личинки</option>
+            <option>Ремонт замка</option>
+            <option>Пока не знаю, нужна консультация</option>
+          </select>
+        </div>
+        <button class="btn" type="submit" style="width:100%;">Жду звонка</button>
+        <p class="form-note">Ваши данные используются только для связи по заявке. Можно просто позвонить: <a href="tel:+79610311690">+7 961 031-16-90</a></p>
+        <p class="form-status" id="cbStatus" role="status"></p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SERVICES: список с фотографией ============ -->
+<section class="block" id="services">
+  <div class="wrap grid">
+    <div class="sec-head reveal" style="grid-column: 1 / 13;">
+      <h2 class="t-head">Вскрытие и ремонт замков в Воронеже</h2>
+      <p class="lead t-lead">Шесть направлений, от аварийного открытия до установки нового механизма. Наведите на строку, слева появится фото; на отдельной странице расписаны ситуации, подготовка и порядок обращения.</p>
+    </div>
+    <div class="svc" style="grid-column: 1 / 13;">
+      <div class="svc-photo reveal">
+        <figure style="margin:0;">
+          <img id="svcPhoto" src="assets/gen-door-lever-lock.jpg" width="1600" height="1200" alt="Устройство дверного замка">
+          <figcaption id="svcPhotoCap">Механизм дверного замка</figcaption>
+        </figure>
+      </div>
+      <div class="svc-list reveal reveal-d1">
+        <a class="svc-row active" href="vskrytie-dverey.html" data-img="assets/gen-cylinder-lock.jpg" data-cap="Цилиндровый замок крупным планом">
+          <span class="svc-name">Вскрытие дверей</span>
+          <span class="svc-go">Подробнее →</span>
+          <span class="svc-desc">Входные и межкомнатные двери при потере ключей, захлопывании или заклинившем замке.</span>
+          <span class="svc-thumb"><img src="assets/gen-cylinder-lock.jpg" width="1200" height="1600" alt="Цилиндровый замок" loading="lazy"></span>
+        </a>
+        <a class="svc-row" href="vskrytie-avto.html" data-img="assets/gen-car-lock.jpg" data-cap="Работа с автомобильным замком">
+          <span class="svc-name">Вскрытие автомобилей</span>
+          <span class="svc-go">Подробнее →</span>
+          <span class="svc-desc">Ключи внутри, сел аккумулятор, личинка не работает: способ подбираем под вашу модель.</span>
+          <span class="svc-thumb"><img src="assets/gen-car-lock.jpg" width="1200" height="1600" alt="Автомобильный замок" loading="lazy"></span>
+        </a>
+        <a class="svc-row" href="vskrytie-seyfov.html" data-img="assets/gen-safe.jpg" data-cap="Сейфовая дверь с кодовым механизмом">
+          <span class="svc-name">Вскрытие сейфов</span>
+          <span class="svc-go">Подробнее →</span>
+          <span class="svc-desc">Сейфы и металлические шкафы при утерянном ключе или забытом коде, с подтверждением права доступа.</span>
+          <span class="svc-thumb"><img src="assets/gen-safe.jpg" width="1200" height="1600" alt="Сейф" loading="lazy"></span>
+        </a>
+        <a class="svc-row" href="ustanovka-zamkov.html" data-img="assets/gen-door-lever-lock.jpg" data-cap="Механизм дверного замка">
+          <span class="svc-name">Установка замков</span>
+          <span class="svc-go">Подробнее →</span>
+          <span class="svc-desc">Врезка и установка замков в металлические и деревянные двери с подбором под полотно.</span>
+          <span class="svc-thumb"><img src="assets/gen-door-lever-lock.jpg" width="1600" height="1200" alt="Дверной замок" loading="lazy"></span>
+        </a>
+        <a class="svc-row" href="zamena-zamkov.html" data-img="assets/gen-key-blank.jpg" data-cap="Заготовки ключей в мастерской">
+          <span class="svc-name">Замена замков</span>
+          <span class="svc-go">Подробнее →</span>
+          <span class="svc-desc">Замена замков и личинок после потери ключей, переезда или износа механизма.</span>
+          <span class="svc-thumb"><img src="assets/gen-key-blank.jpg" width="1600" height="1200" alt="Заготовки ключей" loading="lazy"></span>
+        </a>
+        <a class="svc-row" href="remont-zamkov.html" data-img="assets/gen-pick-tools.jpg" data-cap="Инструмент для работы с замками">
+          <span class="svc-name">Ремонт замков</span>
+          <span class="svc-go">Подробнее →</span>
+          <span class="svc-desc">Заедающий ключ, тугая защёлка, перекос: чиним или честно скажем, что пора менять.</span>
+          <span class="svc-thumb"><img src="assets/gen-pick-tools.jpg" width="1600" height="1200" alt="Инструменты для замков" loading="lazy"></span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PRICES: прайс-лист как меню ============ -->
+<section class="block tight" id="prices" style="background:var(--cobalt-deep);">
+  <div class="wrap grid">
+    <div class="sec-head reveal" style="grid-column: 1 / 7;">
+      <h2 class="t-head">Прайс на замки</h2>
+      <p class="lead t-lead">Цены начальные: точная стоимость зависит от замка и обсуждается до начала работ. Указаны цены в Воронеже.</p>
+    </div>
+    <div class="sheet menu-sheet reveal reveal-d1" style="grid-column: 7 / 13;">
+      <div class="menu-group">
+        <div class="menu-row"><span class="m-name">Вскрытие двери без защиты от отмычек<span class="m-note">Обычные цилиндровые и сувальдные замки</span></span><span class="m-price">от 1 500 ₽</span></div>
+        <div class="menu-row"><span class="m-name">Вскрытие двери с защитой от отмычек<span class="m-note">Пины с проточкой, ложные пазы, защитные шторки</span></span><span class="m-price">от 3 000 ₽</span></div>
+        <div class="menu-row"><span class="m-name">Вскрытие двери при броненакладках<span class="m-note">Дополнительные защитные элементы замка</span></span><span class="m-price">от 6 000 ₽</span></div>
+      </div>
+      <div class="menu-group">
+        <div class="menu-row"><span class="m-name">Вскрытие автомобиля<span class="m-note">Способ зависит от модели и типа блокировки</span></span><span class="m-price">от 1 000 ₽</span></div>
+      </div>
+      <div class="menu-group">
+        <div class="menu-row"><span class="m-name">Вскрытие сейфа</span><span class="m-price">от 3 000 ₽</span></div>
+        <div class="menu-row"><span class="m-name">Антикварные шкафы и сейфы<span class="m-note">Стоимость отдельно, после уточнения конструкции</span></span><span class="m-price">по осмотру</span></div>
+      </div>
+      <div class="menu-group">
+        <div class="menu-row"><span class="m-name">Замена личинки</span><span class="m-price">от 600 ₽</span></div>
+        <div class="menu-row"><span class="m-name">Установка замка</span><span class="m-price">от 1 200 ₽</span></div>
+      </div>
+      <div class="menu-foot">
+        Ложный вызов: 800 ₽. Полная стоимость иногда известна только на месте, после осмотра замка: нюансы, которые не видны по фото. Состав работ и условия согласовываются до их выполнения.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STATEMENT: когда нужен мастер ============ -->
+<section class="statement">
+  <div class="wrap grid">
+    <p class="reveal" style="grid-column: 1 / 12;">Вскрытие замков — не про силу. Открываем аккуратно, чтобы дверь и механизм остались целыми.</p>
+    <div class="reasons reveal reveal-d1" style="grid-column: 1 / 13;">
+      <span>Ключи остались внутри</span>
+      <span>Захлопнулась дверь</span>
+      <span>Потерян комплект ключей</span>
+      <span>Замок заклинил</span>
+      <span>Ключ сломался в скважине</span>
+      <span>Сел аккумулятор, авто не открывается</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ APPROACH: возможности как меню ============ -->
+<section class="block tight" style="background:var(--cobalt-deep);">
+  <div class="wrap grid">
+    <div class="sec-head reveal" style="grid-column: 1 / 7;">
+      <h2 class="t-head">Как мы работаем</h2>
+      <p class="lead t-lead">Три правила, по которым проходит каждый вызов мастера по замкам в Воронеже.</p>
+    </div>
+    <figure class="approach-photo reveal reveal-d2" style="grid-column: 7 / 13; margin:0;">
+      <img src="assets/gen-key-machine.jpg" width="1600" height="900" alt="Станок для нарезки ключей в мастерской" loading="lazy" style="width:100%; aspect-ratio:16/10; object-fit:cover;">
+      <figcaption style="font-size: var(--step-small); color: var(--paper-ink-soft); margin-top:10px;">Станок для нарезки ключей</figcaption>
+    </figure>
+    <div class="sheet cap-sheet reveal reveal-d1" style="grid-column: 4 / 10;">
+      <div class="cap-item">
+        <h3>Сначала разговор</h3>
+        <p>Уточняем адрес в Воронеже, тип замка и что случилось с ключом. Часто по фото или описанию уже можно прикинуть способ и цену ещё до выезда.</p>
+      </div>
+      <div class="cap-item">
+        <h3>Бережно к механизму</h3>
+        <p>Открываем замок, а не дверь. По возможности сохраняем полотно, фурнитуру и сам механизм. Любые повреждения обсуждаем до начала работ.</p>
+      </div>
+      <div class="cap-item">
+        <h3>Понятные условия</h3>
+        <p>Стоимость, состав работ и возможные дополнительные затраты согласовываются заранее. Никаких работ и счетов, о которых вы не предупреждены.</p>
+      </div>
+      <div class="prep-list">
+        <h3>Что подготовить к звонку</h3>
+        <ul>
+          <li>Адрес в Воронеже</li>
+          <li>Тип двери, авто или сейфа</li>
+          <li>Что случилось с ключом</li>
+          <li>Документы на имущество</li>
+          <li>Фото замка, если есть</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HOW IT WORKS: маршрутный лист ============ -->
+<section class="block">
+  <div class="wrap grid how" style="grid-column: 1 / 13;">
+    <div class="reveal">
+      <h2 class="t-head">Как вызвать мастера</h2>
+      <p class="t-lead" style="color:var(--paper-ink-soft); max-width:38ch;">От звонка до вскрытия четыре шага. Большинство заявок закрывается в тот же день.</p>
+      <figure class="how-photo drift" style="margin:26px 0 0; max-width:340px;">
+        <img src="assets/gen-lockpick-gun.jpg" width="1600" height="1200" alt="Инструмент для вскрытия замков" loading="lazy">
+        <figcaption>Инструмент мастера</figcaption>
+      </figure>
+    </div>
+    <div class="slip-wrap reveal reveal-d1">
+    <div class="slip">
+      <div class="slip-row">
+        <h3>Звонок или заявка</h3>
+        <p>Позвоните или оставьте телефон в форме и скажите, что не открывается и где вы находитесь.</p>
+      </div>
+      <div class="slip-row">
+        <h3>Разговор</h3>
+        <p>Уточним адрес, тип замка, марку авто или сейфа и причину блокировки. Обсудим варианты и стоимость.</p>
+      </div>
+      <div class="slip-row">
+        <h3>Право доступа</h3>
+        <p>Перед вскрытием подтвердите, что помещение, машина или сейф ваши: паспорт, документы на авто или договор.</p>
+      </div>
+      <div class="slip-row">
+        <h3>Вскрытие</h3>
+        <p>Приедем, осмотрим и откроем. Если замок неисправен, предложим ремонт или замену.</p>
+      </div>
+      <div class="slip-total"><span>Итого по вызову</span><span>цена после разговора</span></div>
+    </div>
+    <div class="zig" data-zig="down" aria-hidden="true"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section class="block tight" style="background:var(--cobalt-deep);">
+  <div class="wrap grid faq" style="grid-column: 1 / 13;">
+    <div class="reveal">
+      <h2 class="t-head">Частые вопросы</h2>
+      <p class="t-lead" style="color:var(--paper-ink-soft); max-width:36ch;">Как выбрать услугу, что спросит мастер и что подготовить к обращению.</p>
+    </div>
+    <div class="reveal reveal-d1">
+      <div class="faq-item">
+        <h3>Можно ли вскрыть замок без повреждений?</h3>
+        <p>Во многих случаях да: подбираем щадящий способ. Но результат зависит от конструкции замка и причины блокировки: если механизм изношен, о последствиях честно скажем до начала работы.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Сколько стоит вскрытие в Воронеже?</h3>
+        <p>Дверной замок от 1 500 ₽, автомобиль от 1 000 ₽, сейф от 3 000 ₽. Точную цену мастер назовёт после уточнения замка по телефону или фото и подтвердит её до выезда.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Приедете ночью или в выходной?</h3>
+        <p>Позвоните и опишите ситуацию: Илья уточнит возможность выезда на конкретное время. Аварийные вызовы по Воронеже стараемся закрывать в день обращения.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Что делать, если ключ сломался внутри замка?</h3>
+        <p>Не проталкивайте обломок и не проворачивайте его силой: так можно усугубить поломку. Опишите, какая часть ключа видна и работает ли ручка. Дальше зависит от устройства замка.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Какие документы нужны?</h3>
+        <p>Подтверждение законного права доступа: паспорт, документы на автомобиль или договор на помещение. Без этого вскрытие не выполняется: это требование закона, а не прихоть.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Машина закрылась, ключи внутри. Откроете?</h3>
+        <p>Зависит от модели и системы запирания. Назовите марку, модель и год: по опыту с похожими авто прикинем способ. Подготовьте документы на машину.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Нужно ли менять замок после вскрытия?</h3>
+        <p>Не всегда. Если механизм исправен и работает, можно пользоваться дальше. После потери ключей или сильного износа имеет смысл заменить личинку или весь замок.</p>
+      </div>
+      <div class="faq-item">
+        <h3>Вскрываете сейфы и шкафы?</h3>
+        <p>Да. Уточним модель и состояние механизма, проверим право доступа по документам и подберём способ без лишних повреждений корпуса.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CONTACT: купон-заявка ============ -->
+<section class="block contact-field" id="contacts">
+  <div class="wrap grid contact-grid">
+    <div class="reveal">
+      <h2 class="t-head">Связаться с Ильёй</h2>
+      <p class="contact-big"><a href="tel:+79610311690">+7 961 031-16-90</a></p>
+      <div class="chans">
+        <a class="chan" href="https://youtube.com/channel/UC8yWzru6_taYqFvdBQHx0vw" rel="noopener"><span class="c-name">YouTube</span><span class="c-val">видео о работе →</span></a>
+        <a class="chan" href="mailto:rusproductionshow@gmail.com"><span class="c-name">Почта</span><span class="c-val">rusproductionshow@gmail.com →</span></a>
+      </div>
+      <p class="contact-note">Мастер: Илья. Выезд по Воронеже и ближайшим городам области; время и условия уточняются при обращении.</p>
+      <figure class="approach-photo" style="margin:26px 0 0; max-width:380px;">
+        <img src="assets/gen-voronezh.jpg" width="1600" height="1200" alt="Вид на Воронеж, город, по которому выезжает мастер" loading="lazy" style="width:100%; aspect-ratio:4/3; object-fit:cover;">
+        <figcaption style="font-size: var(--step-small); color: var(--paper-ink-soft); margin-top:10px;">Воронеж, по которому выезжаем</figcaption>
+      </figure>
+    </div>
+    <div class="coupon-wrap reveal reveal-d1">
+    <div class="coupon">
+      <h2>Оставьте заявку</h2>
+      <p class="sub">Илья перезвонит и уточнит детали выезда. Заявка ни к чему не обязывает.</p>
+      <form id="contactForm" action="mailto:rusproductionshow@gmail.com" method="post" enctype="text/plain">
+        <div class="coupon-row">
+          <div class="field">
+            <label for="ct-name">Ваше имя</label>
+            <input type="text" id="ct-name" name="name" autocomplete="name" placeholder="Как к вам обращаться">
+          </div>
+          <div class="field">
+            <label for="ct-phone">Номер телефона *</label>
+            <input type="tel" id="ct-phone" name="phone" required autocomplete="tel" placeholder="+7 ___ ___-__-__">
+          </div>
+          <div class="field full">
+            <label for="ct-service">Услуга</label>
+            <select id="ct-service" name="service">
+              <option>Вскрытие двери</option>
+              <option>Вскрытие автомобиля</option>
+              <option>Вскрытие сейфа</option>
+              <option>Установка замка</option>
+              <option>Замена замка / личинки</option>
+              <option>Ремонт замка</option>
+              <option>Пока не знаю, нужна консультация</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn" type="submit" style="width:100%; margin-top:6px;">Жду звонка</button>
+        <p class="form-status" id="ctStatus" role="status"></p>
+      </form>
+    </div>
+    <div class="zig" data-zig="down" aria-hidden="true"></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<div class="zig" data-zig="up" aria-hidden="true"></div>
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div class="foot-word reveal">zamok<span>·</span>vrn</div>
+    <p class="foot-tag">Вскрытие замков в Воронеже: двери, автомобили, сейфы. Установка, замена и ремонт замков. Мастер: Илья.</p>
+    <div class="foot-cols">
+      <div class="foot-col">
+        <h3>Услуги</h3>
+        <a href="vskrytie-dverey.html">Вскрытие дверей</a>
+        <a href="vskrytie-avto.html">Вскрытие автомобилей</a>
+        <a href="vskrytie-seyfov.html">Вскрытие сейфов</a>
+        <a href="ustanovka-zamkov.html">Установка замков</a>
+        <a href="zamena-zamkov.html">Замена замков</a>
+        <a href="remont-zamkov.html">Ремонт замков</a>
+      </div>
+      <div class="foot-col">
+        <h3>Разделы</h3>
+        <a href="index.html#services">Услуги на главной</a>
+        <a href="index.html#prices">Прайс</a>
+        <a href="index.html#callback">Обратный звонок</a>
+        <a href="kontakty.html">Контакты</a>
+      </div>
+      <div class="foot-col">
+        <h3>Контакты</h3>
+        <a href="tel:+79610311690">+7 961 031-16-90</a>
+        <a href="mailto:rusproductionshow@gmail.com">rusproductionshow@gmail.com</a>
+        <a href="https://youtube.com/channel/UC8yWzru6_taYqFvdBQHx0vw" rel="noopener">YouTube</a>
+      </div>
+      <div class="foot-col">
+        <h3>География</h3>
+        <span>Воронеж и область</span>
+        <span>Выезд по городу</span>
+        <span>Условия при обращении</span>
+      </div>
+    </div>
+    <div class="foot-legal">
+      <p class="credits">Изображения созданы для этого сайта генеративной моделью (GPT Image 2.6, skru.video) и не содержат изображений реальных людей и объектов заказчика.</p>
+      <p>© 2026 zamok·vrn. Аварийное вскрытие замков в Воронеже. Все права защищены.</p>
+    </div>
+  </div>
+</footer>
+
+<script src="main.js"></script>
+</body>
+</html>
