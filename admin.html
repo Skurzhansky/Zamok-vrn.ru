@@ -34,13 +34,12 @@
   #welcome p { color:var(--muted); max-width:56ch; }
   #welcome .note { font-size:13px; color:var(--muted); max-width:56ch; }
   #welcome code { background:#fff; padding:2px 7px; border-radius:6px; }
-  .tokenrow { display:flex; gap:10px; }
-  .tokenrow input { width:340px; padding:13px 16px; border:0; border-radius:10px; font-size:15px; box-shadow:0 2px 10px rgba(23,34,55,.12); }
   .btn { font-family:"Montserrat",sans-serif; font-weight:700; font-size:16px; background:var(--orange); color:#fff; border:0; border-radius:999px; padding:14px 30px; cursor:pointer; }
   .btn:hover { background:var(--orange-d); }
   .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--navy); color:#fff; padding:12px 22px; border-radius:10px; font-size:14px; opacity:0; pointer-events:none; transition:opacity .3s; z-index:99; }
   .toast.show { opacity:1; }
 </style>
+<script src="https://identity.netlify.com/v1/netlify-identity-widget.js"></script>
 </head>
 <body>
 
@@ -48,7 +47,7 @@
   <div class="logo">zamok<span>·</span>vrn <span style="font-size:12px;font-weight:600;color:#8e9cb3;">редактор</span></div>
   <select id="pageSelect" disabled></select>
   <button id="btnSave" disabled>Сохранить на сайт</button>
-  <button id="btnLogout" class="ghost" style="display:none">Сменить токен</button>
+  <button id="btnLogout" class="ghost" style="display:none">Выйти</button>
   <span class="hint">клик по тексту — правка · клик по картинке — замена</span>
   <span class="status" id="status">нет токена</span>
 </div>
@@ -57,12 +56,16 @@
   <iframe id="frame" title="Предпросмотр страницы"></iframe>
   <div id="welcome">
     <h1>Редактор сайта</h1>
-    <p>Правки сохраняются сразу в репозиторий на GitHub — сайт обновляется сам через пару минут. Работает откуда угодно, нужен только браузер и токен.</p>
-    <div class="tokenrow">
-      <input type="password" id="tokenInput" placeholder="GitHub token (PAT)" autocomplete="off">
-      <button class="btn" id="btnToken">Войти</button>
-    </div>
-    <p class="note">Токен создаётся один раз: github.com → Settings → Developer settings → Personal access tokens → Fine-grained → доступ только к репозиторию <code>Zamok-vrn.ru</code>, права <code>Contents: Read and write</code>. Токен хранится только в вашем браузере.</p>
+    <p>Войдите по email и паролю, на которые вас пригласили. Правки сохраняются на сайт автоматически — обновление занимает пару минут.</p>
+    <button class="btn" id="btnLogin">Войти</button>
+    <p class="note">Нет приглашения? Попросите администратора сайта выслать его на вашу почту.</p>
+    <details style="margin-top:14px;max-width:56ch;">
+      <summary style="cursor:pointer;font-size:13px;color:var(--muted);">Вход по GitHub-токену (пока сайт тестируется на GitHub Pages)</summary>
+      <div style="display:flex;gap:10px;margin-top:10px;justify-content:center;">
+        <input type="password" id="tokenInput" placeholder="GitHub token (PAT)" autocomplete="off" style="width:320px;padding:12px 16px;border:0;border-radius:10px;font-size:15px;box-shadow:0 2px 10px rgba(23,34,55,.12);">
+        <button class="btn" id="btnToken">Войти</button>
+      </div>
+    </details>
   </div>
 </div>
 
@@ -72,7 +75,7 @@
 <script>
 (function () {
   'use strict';
-  var OWNER = 'Skurzhansky', REPO = 'Zamok-vrn.ru', BRANCH = 'main';
+  var BRANCH = 'main';
   var frame = document.getElementById('frame');
   var welcome = document.getElementById('welcome');
   var pageSelect = document.getElementById('pageSelect');
@@ -80,15 +83,14 @@
   var btnSave = document.getElementById('btnSave');
   var btnLogout = document.getElementById('btnLogout');
   var imgPicker = document.getElementById('imgPicker');
-  var tokenInput = document.getElementById('tokenInput');
   var toast = document.getElementById('toast');
 
-  var token = localStorage.getItem('zvrn_gh_token') || '';
-  var pages = {};        // name -> {sha, fileUrl}
+  var pages = {};
   var currentPage = null;
   var currentSha = null;
   var pendingImg = null;
   var dirty = false;
+  var ghToken = localStorage.getItem('zvrn_gh_token') || '';
 
   function say(msg) {
     toast.textContent = msg;
@@ -97,32 +99,48 @@
   }
   function setDirty(d) {
     dirty = d;
-    statusEl.textContent = d ? (currentPage + ' · есть несохранённые правки') : (currentPage ? currentPage + ' · сохранено' : 'нет токена');
+    statusEl.textContent = d ? (currentPage + ' · есть несохранённые правки') : (currentPage ? currentPage + ' · сохранено' : 'не вошли');
     statusEl.classList.toggle('dirty', !!d);
     btnSave.disabled = !d;
   }
-  function api(path, opts) {
-    opts = opts || {};
-    opts.headers = Object.assign({
-      'Authorization': 'Bearer ' + token,
-      'Accept': 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28'
-    }, opts.headers);
-    return fetch('https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path + '?ref=' + BRANCH, opts)
-      .then(function (r) {
-        if (r.status === 401) { logout(); throw new Error('Токен отклонён — войдите заново'); }
-        if (!r.ok) return r.json().then(function (j) { throw new Error(j.message || ('HTTP ' + r.status)); });
-        return r.json();
-      });
+  function b64encode(str) { return btoa(unescape(encodeURIComponent(str))); }
+
+  // два бэкенда: Netlify Git Gateway (логин) или прямой GitHub API (токен)
+  var GH_REPO = 'https://api.github.com/repos/Skurzhansky/Zamok-vrn.ru/contents/';
+  async function authHeaders() {
+    if (ghToken) return { 'Authorization': 'Bearer ' + ghToken };
+    var user = netlifyIdentity.currentUser();
+    if (!user) throw new Error('Сессия закончилась — войдите заново');
+    return { 'Authorization': 'Bearer ' + (await user.jwt()) };
   }
-  function b64encode(str) {
-    return btoa(unescape(encodeURIComponent(str)));
+  function apiUrl(path) {
+    return ghToken
+      ? GH_REPO + path + (path.indexOf('?') < 0 ? '?ref=' + BRANCH : '')
+      : location.origin + '/.netlify/git/github/contents/' + path + '?ref=' + BRANCH;
+  }
+  function apiPutUrl(path) {
+    return ghToken ? GH_REPO + path : location.origin + '/.netlify/git/github/contents/' + path;
+  }
+  async function api(path, opts) {
+    opts = opts || {};
+    opts.headers = Object.assign(await authHeaders(), opts.headers);
+    var r = await fetch(apiUrl(path), opts);
+    if (r.status === 401) { throw new Error(ghToken ? 'Токен отклонён' : 'Сессия истекла'); }
+    if (!r.ok) { var t = await r.text(); throw new Error('HTTP ' + r.status + ': ' + t.slice(0, 160)); }
+    return r.json();
+  }
+  async function apiPut(path, bodyObj) {
+    var r = await fetch(apiPutUrl(path), {
+      method: 'PUT',
+      headers: Object.assign(await authHeaders(), { 'Content-Type': 'application/json' }),
+      body: JSON.stringify(bodyObj)
+    });
+    if (!r.ok) { var t = await r.text(); throw new Error('HTTP ' + r.status + ': ' + t.slice(0, 160)); }
+    return r.json();
   }
 
-  async function login(t) {
-    token = t.trim();
-    if (!token) return;
-    statusEl.textContent = 'проверяю токен…';
+  async function boot() {
+    statusEl.textContent = 'загружаю список страниц…';
     try {
       var listing = await api('');
       var htmlFiles = listing.filter(function (f) { return /\.html$/i.test(f.name) && f.name !== 'admin.html'; });
@@ -131,7 +149,6 @@
       htmlFiles.forEach(function (f) { pages[f.name] = { sha: f.sha }; });
       pageSelect.innerHTML = htmlFiles.map(function (f) { return '<option>' + f.name + '</option>'; }).join('');
       pageSelect.disabled = false;
-      localStorage.setItem('zvrn_gh_token', token);
       welcome.style.display = 'none';
       btnLogout.style.display = '';
       statusEl.textContent = 'подключено · страниц: ' + htmlFiles.length;
@@ -139,17 +156,7 @@
     } catch (e) {
       statusEl.textContent = 'ошибка';
       say(e.message);
-      token = '';
     }
-  }
-  function logout() {
-    token = '';
-    localStorage.removeItem('zvrn_gh_token');
-    pageSelect.disabled = true;
-    btnSave.disabled = true;
-    btnLogout.style.display = 'none';
-    welcome.style.display = '';
-    statusEl.textContent = 'нет токена';
   }
 
   async function loadPage(name) {
@@ -218,14 +225,9 @@
       var buf = await f.arrayBuffer();
       var bytes = new Uint8Array(buf), bin = '';
       for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-      var body = { message: 'admin: замена картинки ' + name, content: btoa(bin), branch: BRANCH };
-      // если файл уже есть — нужен sha
+      var body = { message: 'admin: картинка ' + name, content: btoa(bin), branch: BRANCH };
       try { var ex = await api(name); body.sha = ex.sha; } catch (e) {}
-      await fetch('https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + name, {
-        method: 'PUT',
-        headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+      await apiPut(name, body);
       if (img.tagName === 'VIDEO') {
         var im = img.ownerDocument.createElement('img');
         im.src = name; im.alt = img.getAttribute('aria-label') || '';
@@ -235,7 +237,7 @@
         img.removeAttribute('srcset');
       }
       setDirty(true);
-      say('Картинка загружена в ' + name + ' — теперь сохраните страницу');
+      say('Картинка загружена — сохраните страницу');
     } catch (e) { say('Не удалось загрузить: ' + e.message); }
   });
 
@@ -252,13 +254,7 @@
       var base = doc.querySelector('base');
       if (base) base.remove();
       var html = '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
-      var res = await fetch('https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + currentPage, {
-        method: 'PUT',
-        headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: 'admin: правка ' + currentPage, content: b64encode(html), sha: currentSha, branch: BRANCH })
-      });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      var j = await res.json();
+      var j = await apiPut(currentPage, { message: 'admin: правка ' + currentPage, content: b64encode(html), sha: currentSha, branch: BRANCH });
       currentSha = j.content.sha;
       setDirty(false);
       say(currentPage + ' уехала на сайт — обновится через ~1 мин');
@@ -266,16 +262,28 @@
     } catch (e) { say('Ошибка сохранения: ' + e.message); }
   }
 
-  document.getElementById('btnToken').addEventListener('click', function () { login(tokenInput.value); });
-  tokenInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') login(tokenInput.value); });
+  document.getElementById('btnLogin').addEventListener('click', function () { netlifyIdentity.open('login'); });
+  var btnToken = document.getElementById('btnToken');
+  if (btnToken) btnToken.addEventListener('click', function () {
+    var v = document.getElementById('tokenInput').value.trim();
+    if (!v) return;
+    ghToken = v; localStorage.setItem('zvrn_gh_token', v); boot();
+  });
   btnSave.addEventListener('click', savePage);
-  btnLogout.addEventListener('click', logout);
+  btnLogout.addEventListener('click', function () {
+    ghToken = ''; localStorage.removeItem('zvrn_gh_token');
+    if (netlifyIdentity.currentUser()) netlifyIdentity.logout(); else location.reload();
+  });
   pageSelect.addEventListener('change', function () { loadPage(pageSelect.value); });
   window.addEventListener('beforeunload', function (e) {
     if (dirty) { e.preventDefault(); e.returnValue = ''; }
   });
 
-  if (token) { welcome.style.display = 'none'; login(token); }
+  netlifyIdentity.on('login', function () { netlifyIdentity.close(); boot(); });
+  netlifyIdentity.on('logout', function () { location.reload(); });
+  netlifyIdentity.on('init', function (user) { if (user) boot(); });
+  if (typeof netlifyIdentity !== 'undefined') { netlifyIdentity.init(); }
+  if (ghToken) boot();
 })();
 </script>
 </body>
