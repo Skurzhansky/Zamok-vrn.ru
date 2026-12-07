@@ -179,7 +179,12 @@
     var doc = frame.contentDocument;
     if (!doc || !doc.body) return;
 
-    doc.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); }, true);
+    doc.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      var t = e.target;
+      if (t && (t.tagName === 'IMG' || t.tagName === 'VIDEO')) { pendingImg = t; imgPicker.click(); }
+    }, true);
+    doc.addEventListener('contextmenu', function (e) { e.preventDefault(); }, true);
     doc.addEventListener('submit', function (e) { e.preventDefault(); }, true);
 
     var st = doc.createElement('style');
@@ -202,14 +207,6 @@
       el.setAttribute('data-ed', '');
       el.setAttribute('spellcheck', 'false');
       el.addEventListener('input', function () { setDirty(true); });
-    });
-
-    doc.querySelectorAll('img, video').forEach(function (img) {
-      img.addEventListener('click', function (e) {
-        e.preventDefault(); e.stopPropagation();
-        pendingImg = img;
-        imgPicker.click();
-      }, true);
     });
 
     say('Страница готова к правке');
