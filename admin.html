@@ -144,6 +144,7 @@
   }
   async function api(path, opts) {
     opts = opts || {};
+    opts.cache = 'no-store';
     opts.headers = Object.assign(await authHeaders(), opts.headers);
     var r = await fetch(apiUrl(path), opts);
     if (r.status === 401) { throw new Error(ghToken ? 'Токен отклонён' : 'Сессия истекла'); }
@@ -219,6 +220,12 @@
       }
     }, true);
     doc.addEventListener('submit', function (e) { e.preventDefault(); }, true);
+    doc.addEventListener('keydown', function (e) {
+      if (e.key === ' ' && e.target.closest && e.target.closest('summary[data-ed]')) {
+        e.preventDefault();
+        doc.execCommand('insertText', false, ' ');
+      }
+    }, true);
 
     var st = doc.createElement('style');
     st.textContent =
