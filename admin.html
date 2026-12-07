@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Админка · zamok-vrn</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#172237; --orange:#f47739; --orange-d:#da632d; --soft:#f5f8fc; --line:#e3eaf2; --muted:#44506a; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:"Open Sans",sans-serif; color:var(--navy); background:var(--soft); height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+  .bar { display:flex; align-items:center; gap:14px; padding:10px 18px; background:var(--navy); color:#fff; flex:0 0 auto; }
+  .bar .logo { font-family:"Montserrat",sans-serif; font-weight:800; font-size:18px; }
+  .bar .logo span { color:var(--orange); }
+  .bar select, .bar button {
+    font-family:"Montserrat",sans-serif; font-weight:600; font-size:14px;
+    border-radius:8px; border:0; padding:8px 14px; cursor:pointer;
+  }
+  .bar select { background:#22304a; color:#fff; max-width:280px; }
+  .bar button { background:var(--orange); color:#fff; }
+  .bar button:hover { background:var(--orange-d); }
+  .bar button.ghost { background:#22304a; color:#cdd7e4; }
+  .bar .status { margin-left:auto; font-size:13px; color:#cdd7e4; }
+  .bar .status.dirty { color:var(--orange); font-weight:700; }
+  .bar .hint { font-size:12px; color:#8e9cb3; }
+  #stage { flex:1; position:relative; background:#dfe6ef; }
+  #frame { width:100%; height:100%; border:0; display:block; }
+  #welcome { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; text-align:center; padding:20px; }
+  #welcome h1 { font-family:"Montserrat",sans-serif; font-weight:800; font-size:26px; }
+  #welcome p { color:var(--muted); max-width:52ch; }
+  #welcome .btn { font-family:"Montserrat",sans-serif; font-weight:700; font-size:16px; background:var(--orange); color:#fff; border:0; border-radius:999px; padding:14px 30px; cursor:pointer; }
+  #welcome .note { font-size:13px; color:var(--muted); }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--navy); color:#fff; padding:12px 22px; border-radius:10px; font-size:14px; opacity:0; pointer-events:none; transition:opacity .3s; z-index:99; }
+  .toast.show { opacity:1; }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div class="logo">zamok<span>·</span>vrn <span style="font-size:12px;font-weight:600;color:#8e9cb3;">редактор</span></div>
+  <select id="pageSelect" disabled></select>
+  <button id="btnOpen" class="ghost">Папка сайта…</button>
+  <button id="btnSave" disabled>Сохранить страницу</button>
+  <span class="hint">клик по тексту — правка · клик по картинке — замена</span>
+  <span class="status" id="status">папка не выбрана</span>
+</div>
+
+<div id="stage">
+  <iframe id="frame" title="Предпросмотр страницы"></iframe>
+  <div id="welcome">
+    <h1>Редактор сайта</h1>
+    <p>Укажите папку с файлами сайта (zamok-vrn). Редактор откроет страницы для правки текста и замены картинок, а кнопка «Сохранить» запишет изменения обратно в файлы. Работает в Chrome и Edge.</p>
+    <button class="btn" id="btnOpen2">Выбрать папку сайта</button>
+    <p class="note">Изменения сохраняются в локальные файлы. Чтобы обновить сайт в интернете, после правок сделайте git push.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<input type="file" id="imgPicker" accept="image/*" style="display:none">
+
+<script>
+(function () {
+  'use strict';
+  var frame = document.getElementById('frame');
+  var welcome = document.getElementById('welcome');
+  var pageSelect = document.getElementById('pageSelect');
+  var statusEl = document.getElementById('status');
+  var btnSave = document.getElementById('btnSave');
+  var imgPicker = document.getElementById('imgPicker');
+  var toast = document.getElementById('toast');
+
+  var dirHandle = null;
+  var pageHandles = {};
+  var currentPage = null;
+  var pendingImg = null; // img-элемент в iframe, ждущий замены
+  var dirty = false;
+
+  function say(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(function () { toast.classList.remove('show'); }, 2600);
+  }
+  function setDirty(d) {
+    dirty = d;
+    statusEl.textContent = d ? (currentPage + ' · есть несохранённые правки') : (currentPage ? currentPage + ' · сохранено' : 'папка не выбрана');
+    statusEl.classList.toggle('dirty', !!d);
+    btnSave.disabled = !d;
+  }
+
+  if (!('showDirectoryPicker' in window)) {
+    welcome.querySelector('p').textContent = 'Этот браузер не поддерживает запись в файлы (File System Access API). Откройте редактор в Chrome или Edge.';
+  }
+
+  async function pickDir() {
+    try {
+      dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+    } catch (e) { return; }
+    // собираем html-страницы
+    pageHandles = {};
+    for await (var entry of dirHandle.values()) {
+      if (entry.kind === 'file' && /\.html$/i.test(entry.name) && entry.name !== 'admin.html') {
+        pageHandles[entry.name] = entry;
+      }
+    }
+    var names = Object.keys(pageHandles).sort();
+    if (!names.length) { say('В папке нет html-страниц'); dirHandle = null; return; }
+    pageSelect.innerHTML = names.map(function (n) { return '<option>' + n + '</option>'; }).join('');
+    pageSelect.disabled = false;
+    welcome.style.display = 'none';
+    statusEl.textContent = 'папка открыта · страниц: ' + names.length;
+    loadPage(pageSelect.value);
+  }
+
+  async function loadPage(name) {
+    if (dirty && !confirm('Есть несохранённые правки — сбросить и открыть ' + name + '?')) { pageSelect.value = currentPage; return; }
+    currentPage = name;
+    var file = await pageHandles[name].getFile();
+    var html = await file.text();
+    // srcdoc грузит относительные пути от документа — подставим base
+    if (!/<base /i.test(html)) {
+      html = html.replace(/<head>/i, '<head><base href="' + location.href.replace(/[^/]+$/, '') + '">');
+    }
+    frame.srcdoc = html;
+    setDirty(false);
+  }
+
+  frame.addEventListener('load', function () {
+    if (!currentPage) return;
+    var doc = frame.contentDocument;
+    if (!doc || !doc.body) return;
+
+    // не даём ссылкам уводить из редактора
+    doc.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); }, true);
+    doc.addEventListener('submit', function (e) { e.preventDefault(); }, true);
+
+    // стили-направляющие внутри страницы
+    var st = doc.createElement('style');
+    st.textContent =
+      '[data-ed]{cursor:text!important;transition:outline-color .2s;outline:2px dashed transparent;outline-offset:2px}' +
+      '[data-ed]:hover{outline-color:rgba(244,119,57,.5)}' +
+      '[data-ed]:focus{outline-color:#f47739;background:rgba(244,119,57,.06)}' +
+      'img,video{cursor:pointer}' +
+      'img:hover,video:hover{outline:3px solid #f47739;outline-offset:-3px}';
+    doc.head.appendChild(st);
+
+    // редактируемые текстовые блоки: те, где внутри только текст/инлайн-теги
+    var editableSel = 'h1,h2,h3,h4,p,li,a,span:not([class*="ic"]),b,i,em,strong,summary,label,figcaption,button,option';
+    doc.querySelectorAll(editableSel).forEach(function (el) {
+      if (el.closest('script,style,svg')) return;
+      // не трогаем контейнеры с блочными детьми
+      var hasBlock = Array.prototype.some.call(el.children, function (c) {
+        return /^(DIV|P|SECTION|ARTICLE|UL|OL|LI|H[1-6]|FIGURE|FORM|TABLE|VIDEO|IMG|SVG)$/i.test(c.tagName);
+      });
+      if (hasBlock) return;
+      el.setAttribute('contenteditable', 'true');
+      el.setAttribute('data-ed', '');
+      el.setAttribute('spellcheck', 'false');
+      el.addEventListener('input', function () { setDirty(true); });
+    });
+
+    // замена картинок по клику
+    doc.querySelectorAll('img, video').forEach(function (img) {
+      img.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        pendingImg = img;
+        imgPicker.click();
+      }, true);
+    });
+
+    say('Страница готова к правке');
+  });
+
+  imgPicker.addEventListener('change', async function () {
+    var f = imgPicker.files && imgPicker.files[0];
+    imgPicker.value = '';
+    if (!f || !pendingImg || !dirHandle) { pendingImg = null; return; }
+    try {
+      var assets = await dirHandle.getDirectoryHandle('assets', { create: true });
+      var name = f.name.replace(/[^\w.\-а-яёА-ЯЁ]+/g, '-');
+      var fh = await assets.getFileHandle(name, { create: true });
+      var w = await fh.createWritable();
+      await w.write(f);
+      await w.close();
+      if (pendingImg.tagName === 'VIDEO') {
+        var img = pendingImg.ownerDocument.createElement('img');
+        img.src = 'assets/' + name;
+        img.alt = pendingImg.getAttribute('aria-label') || '';
+        pendingImg.replaceWith(img);
+        img.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); pendingImg = img; imgPicker.click(); }, true);
+      } else {
+        pendingImg.src = 'assets/' + name;
+        pendingImg.removeAttribute('srcset');
+      }
+      setDirty(true);
+      say('Картинка сохранена в assets/' + name);
+    } catch (e) {
+      say('Не удалось записать файл: ' + e.message);
+    }
+    pendingImg = null;
+  });
+
+  async function savePage() {
+    if (!currentPage || !dirty) return;
+    try {
+      var doc = frame.contentDocument;
+      // снимаем служебные атрибуты перед записью
+      doc.querySelectorAll('[data-ed]').forEach(function (el) {
+        el.removeAttribute('contenteditable');
+        el.removeAttribute('data-ed');
+        el.removeAttribute('spellcheck');
+      });
+      // убираем подсветку-стиль, который добавляли
+      doc.querySelectorAll('style').forEach(function (s) {
+        if (/data-ed/.test(s.textContent)) s.remove();
+      });
+      var base = doc.querySelector('base');
+      if (base) base.remove();
+      var html = '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
+      var fh = pageHandles[currentPage];
+      var w = await fh.createWritable();
+      await w.write(html);
+      await w.close();
+      setDirty(false);
+      say(currentPage + ' сохранена. Не забудьте git push.');
+      loadPage(currentPage); // перезагружаем, чтобы вернуть подсветку чисто
+    } catch (e) {
+      say('Ошибка записи: ' + e.message);
+    }
+  }
+
+  document.getElementById('btnOpen').addEventListener('click', pickDir);
+  document.getElementById('btnOpen2').addEventListener('click', pickDir);
+  btnSave.addEventListener('click', savePage);
+  pageSelect.addEventListener('change', function () { loadPage(pageSelect.value); });
+  window.addEventListener('beforeunload', function (e) {
+    if (dirty) { e.preventDefault(); e.returnValue = ''; }
+  });
+})();
+</script>
+</body>
+</html>

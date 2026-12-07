@@ -7,7 +7,7 @@
 <meta name="description" content="Связаться с мастером по вскрытию замков в Воронеже: телефон +7 961 031-16-90, WhatsApp, почта, форма заявки. Выезд по городу и области.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Philosopher:wght@400;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 96'><rect width='64' height='96' fill='%23161009'/><circle cx='32' cy='28' r='20' fill='none' stroke='%23c1932f' stroke-width='5'/><path d='M20 40 L44 40 L38 88 L26 88 Z' fill='none' stroke='%23c1932f' stroke-width='5'/></svg>"><rect width='100' height='100' fill='%23062b8a'/><circle cx='50' cy='50' r='26' fill='none' stroke='%23f2ead6' stroke-width='8'/><rect x='44' y='44' width='12' height='12' fill='%23f2ead6'/></svg>">
 </head>
@@ -20,7 +20,7 @@
     <a href="index.html#prices">Цены</a>
     <a href="kontakty.html">Контакты</a>
   </nav>
-  <a class="btn btn-dark head-cta" href="tel:+79610311690">+7 961 031-16-90</a>
+  <a class="btn head-cta" href="tel:+79610311690">+7 961 031-16-90</a>
   <button class="nav-burger" id="navBurger" aria-label="Меню" aria-expanded="false"><svg width="26" height="18" viewBox="0 0 26 18" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M1 1h24M1 9h24M1 17h24"/></svg></button>
 </header>
 
@@ -41,34 +41,14 @@
         <a class="chan" href="mailto:rusproductionshow@gmail.com"><span class="c-name">Почта</span><span class="c-val">rusproductionshow@gmail.com →</span></a>
       </div>
     </div>
-    <div class="reply-card coupon reveal reveal-d1" style="grid-column: 7 / 13;">
-      <h2>Оставьте заявку</h2>
-      <p class="sub">Илья перезвонит и уточнит детали выезда. Заявка ни к чему не обязывает.</p>
-      <form id="callbackForm" action="mailto:rusproductionshow@gmail.com" method="post" enctype="text/plain">
-        <div class="field">
-          <label for="k-name">Ваше имя</label>
-          <input type="text" id="k-name" name="name" autocomplete="name" placeholder="Как к вам обращаться">
-        </div>
-        <div class="field">
-          <label for="k-phone">Номер телефона *</label>
-          <input type="tel" id="k-phone" name="phone" required autocomplete="tel" placeholder="+7 ___ ___-__-__">
-        </div>
-        <div class="field">
-          <label for="k-service">Услуга</label>
-          <select id="k-service" name="service">
-            <option>Вскрытие двери</option>
-            <option>Вскрытие автомобиля</option>
-            <option>Вскрытие сейфа</option>
-            <option>Установка замка</option>
-            <option>Замена замка / личинки</option>
-            <option>Ремонт замка</option>
-            <option>Пока не знаю, нужна консультация</option>
-          </select>
-        </div>
-        <button class="btn" type="submit" style="width:100%;">Жду звонка</button>
-        <p class="form-note">Ваши данные используются только для связи по заявке.</p>
-        <p class="form-status" id="cbStatus" role="status"></p>
-      </form>
+    <div class="reply-card reveal reveal-d1" style="grid-column: 7 / 13;">
+      <h2>Ситуация срочная?</h2>
+      <p class="sub">Позвоните: Илья ответит сразу, уточнит замок и назовёт цену.</p>
+      <div class="call-block">
+        <a class="call-phone dark" href="tel:+79610311690">+7 961 031-16-90</a>
+        <a class="btn btn-lg" href="tel:+79610311690">Позвонить сейчас</a>
+        <p class="form-note" style="color: var(--muted);">Нажмите на номер — телефон сам наберёт мастера.</p>
+      </div>
     </div>
   </div>
 </section>
@@ -113,10 +93,9 @@
   <a class="btn btn-lg" href="tel:+79610311690">+7 961 031-16-90</a>
 </div>
 
-<div class="rivet-line" aria-hidden="true"></div>
 <footer class="foot">
   <div class="wrap foot-in">
-    <div class="foot-mark reveal"><div class="foot-word">zamok<span>·</span>vrn</div><svg class="foot-keyhole" viewBox="0 0 64 96" aria-hidden="true"><circle cx="32" cy="28" r="24" fill="none" stroke="#c1932f" stroke-width="4"/><path d="M17 40 L47 40 L40 92 L24 92 Z" fill="none" stroke="#c1932f" stroke-width="4"/></svg></div>
+    <div class="foot-word reveal">zamok<span>·</span>vrn</div>
     <p class="foot-tag">Вскрытие замков в Воронеже: двери, автомобили, сейфы. Установка, замена и ремонт замков. Мастер: Илья.</p>
     <div class="foot-cols">
       <div class="foot-col">
