@@ -118,7 +118,7 @@ h3 { font-size: var(--step-lead); }
 .hero h1 { font-size: var(--step-disp); max-width: 18ch; }
 .hero h1 .accent { color: var(--orange); }
 .hero .lead { max-width: 42ch; margin-top: 22px; }
-.hero-actions { display: flex; align-items: center; gap: 14px; margin-top: 34px; flex-wrap: wrap; }
+.hero-actions { display: inline-flex; flex-direction: column; align-items: center; gap: 16px; margin-top: 34px; }
 .hero-facts { display: flex; gap: clamp(18px, 3vw, 40px); margin-top: 44px; flex-wrap: wrap; }
 .hero-facts div { display: flex; align-items: center; gap: 12px; font-family: var(--font-disp); font-weight: 600; font-size: var(--step-small); color: var(--navy); }
 .hero-facts .ic {
@@ -278,7 +278,7 @@ section { padding-block: clamp(56px, 8vw, 104px); }
 .svc-hero-card img, .svc-hero-card video {
   width: 100%; aspect-ratio: 4/3.4; object-fit: cover; display: block; border-radius: var(--r);
 }
-.hero-actions { display: flex; align-items: center; gap: 14px; margin-top: 30px; flex-wrap: wrap; }
+.hero-actions { display: inline-flex; flex-direction: column; align-items: center; gap: 16px; margin-top: 30px; }
 .hero-channels { display: flex; gap: 18px; }
 .hero-channels a {
   font-family: var(--font-disp); font-weight: 600; font-size: var(--step-small); color: var(--muted);
