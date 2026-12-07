@@ -9,10 +9,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
 <style>
-  :root { --navy:#172237; --orange:#f47739; --orange-d:#da632d; --soft:#f5f8fc; --line:#e3eaf2; --muted:#44506a; }
+  :root { --navy:#172237; --orange:#f47739; --orange-d:#da632d; --soft:#f5f8fc; --muted:#44506a; }
   * { box-sizing:border-box; margin:0; padding:0; }
   body { font-family:"Open Sans",sans-serif; color:var(--navy); background:var(--soft); height:100vh; display:flex; flex-direction:column; overflow:hidden; }
-  .bar { display:flex; align-items:center; gap:14px; padding:10px 18px; background:var(--navy); color:#fff; flex:0 0 auto; }
+  .bar { display:flex; align-items:center; gap:14px; padding:10px 18px; background:var(--navy); color:#fff; flex:0 0 auto; flex-wrap:wrap; }
   .bar .logo { font-family:"Montserrat",sans-serif; font-weight:800; font-size:18px; }
   .bar .logo span { color:var(--orange); }
   .bar select, .bar button {
@@ -21,7 +21,8 @@
   }
   .bar select { background:#22304a; color:#fff; max-width:280px; }
   .bar button { background:var(--orange); color:#fff; }
-  .bar button:hover { background:var(--orange-d); }
+  .bar button:hover:not(:disabled) { background:var(--orange-d); }
+  .bar button:disabled { opacity:.5; cursor:default; }
   .bar button.ghost { background:#22304a; color:#cdd7e4; }
   .bar .status { margin-left:auto; font-size:13px; color:#cdd7e4; }
   .bar .status.dirty { color:var(--orange); font-weight:700; }
@@ -30,9 +31,13 @@
   #frame { width:100%; height:100%; border:0; display:block; }
   #welcome { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; text-align:center; padding:20px; }
   #welcome h1 { font-family:"Montserrat",sans-serif; font-weight:800; font-size:26px; }
-  #welcome p { color:var(--muted); max-width:52ch; }
-  #welcome .btn { font-family:"Montserrat",sans-serif; font-weight:700; font-size:16px; background:var(--orange); color:#fff; border:0; border-radius:999px; padding:14px 30px; cursor:pointer; }
-  #welcome .note { font-size:13px; color:var(--muted); }
+  #welcome p { color:var(--muted); max-width:56ch; }
+  #welcome .note { font-size:13px; color:var(--muted); max-width:56ch; }
+  #welcome code { background:#fff; padding:2px 7px; border-radius:6px; }
+  .tokenrow { display:flex; gap:10px; }
+  .tokenrow input { width:340px; padding:13px 16px; border:0; border-radius:10px; font-size:15px; box-shadow:0 2px 10px rgba(23,34,55,.12); }
+  .btn { font-family:"Montserrat",sans-serif; font-weight:700; font-size:16px; background:var(--orange); color:#fff; border:0; border-radius:999px; padding:14px 30px; cursor:pointer; }
+  .btn:hover { background:var(--orange-d); }
   .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--navy); color:#fff; padding:12px 22px; border-radius:10px; font-size:14px; opacity:0; pointer-events:none; transition:opacity .3s; z-index:99; }
   .toast.show { opacity:1; }
 </style>
@@ -42,19 +47,22 @@
 <div class="bar">
   <div class="logo">zamok<span>·</span>vrn <span style="font-size:12px;font-weight:600;color:#8e9cb3;">редактор</span></div>
   <select id="pageSelect" disabled></select>
-  <button id="btnOpen" class="ghost">Папка сайта…</button>
-  <button id="btnSave" disabled>Сохранить страницу</button>
+  <button id="btnSave" disabled>Сохранить на сайт</button>
+  <button id="btnLogout" class="ghost" style="display:none">Сменить токен</button>
   <span class="hint">клик по тексту — правка · клик по картинке — замена</span>
-  <span class="status" id="status">папка не выбрана</span>
+  <span class="status" id="status">нет токена</span>
 </div>
 
 <div id="stage">
   <iframe id="frame" title="Предпросмотр страницы"></iframe>
   <div id="welcome">
     <h1>Редактор сайта</h1>
-    <p>Укажите папку с файлами сайта (zamok-vrn). Редактор откроет страницы для правки текста и замены картинок, а кнопка «Сохранить» запишет изменения обратно в файлы. Работает в Chrome и Edge.</p>
-    <button class="btn" id="btnOpen2">Выбрать папку сайта</button>
-    <p class="note">Изменения сохраняются в локальные файлы. Чтобы обновить сайт в интернете, после правок сделайте git push.</p>
+    <p>Правки сохраняются сразу в репозиторий на GitHub — сайт обновляется сам через пару минут. Работает откуда угодно, нужен только браузер и токен.</p>
+    <div class="tokenrow">
+      <input type="password" id="tokenInput" placeholder="GitHub token (PAT)" autocomplete="off">
+      <button class="btn" id="btnToken">Войти</button>
+    </div>
+    <p class="note">Токен создаётся один раз: github.com → Settings → Developer settings → Personal access tokens → Fine-grained → доступ только к репозиторию <code>Zamok-vrn.ru</code>, права <code>Contents: Read and write</code>. Токен хранится только в вашем браузере.</p>
   </div>
 </div>
 
@@ -64,67 +72,99 @@
 <script>
 (function () {
   'use strict';
+  var OWNER = 'Skurzhansky', REPO = 'Zamok-vrn.ru', BRANCH = 'main';
   var frame = document.getElementById('frame');
   var welcome = document.getElementById('welcome');
   var pageSelect = document.getElementById('pageSelect');
   var statusEl = document.getElementById('status');
   var btnSave = document.getElementById('btnSave');
+  var btnLogout = document.getElementById('btnLogout');
   var imgPicker = document.getElementById('imgPicker');
+  var tokenInput = document.getElementById('tokenInput');
   var toast = document.getElementById('toast');
 
-  var dirHandle = null;
-  var pageHandles = {};
+  var token = localStorage.getItem('zvrn_gh_token') || '';
+  var pages = {};        // name -> {sha, fileUrl}
   var currentPage = null;
-  var pendingImg = null; // img-элемент в iframe, ждущий замены
+  var currentSha = null;
+  var pendingImg = null;
   var dirty = false;
 
   function say(msg) {
     toast.textContent = msg;
     toast.classList.add('show');
-    setTimeout(function () { toast.classList.remove('show'); }, 2600);
+    setTimeout(function () { toast.classList.remove('show'); }, 2800);
   }
   function setDirty(d) {
     dirty = d;
-    statusEl.textContent = d ? (currentPage + ' · есть несохранённые правки') : (currentPage ? currentPage + ' · сохранено' : 'папка не выбрана');
+    statusEl.textContent = d ? (currentPage + ' · есть несохранённые правки') : (currentPage ? currentPage + ' · сохранено' : 'нет токена');
     statusEl.classList.toggle('dirty', !!d);
     btnSave.disabled = !d;
   }
-
-  if (!('showDirectoryPicker' in window)) {
-    welcome.querySelector('p').textContent = 'Этот браузер не поддерживает запись в файлы (File System Access API). Откройте редактор в Chrome или Edge.';
+  function api(path, opts) {
+    opts = opts || {};
+    opts.headers = Object.assign({
+      'Authorization': 'Bearer ' + token,
+      'Accept': 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28'
+    }, opts.headers);
+    return fetch('https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + path + '?ref=' + BRANCH, opts)
+      .then(function (r) {
+        if (r.status === 401) { logout(); throw new Error('Токен отклонён — войдите заново'); }
+        if (!r.ok) return r.json().then(function (j) { throw new Error(j.message || ('HTTP ' + r.status)); });
+        return r.json();
+      });
+  }
+  function b64encode(str) {
+    return btoa(unescape(encodeURIComponent(str)));
   }
 
-  async function pickDir() {
+  async function login(t) {
+    token = t.trim();
+    if (!token) return;
+    statusEl.textContent = 'проверяю токен…';
     try {
-      dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
-    } catch (e) { return; }
-    // собираем html-страницы
-    pageHandles = {};
-    for await (var entry of dirHandle.values()) {
-      if (entry.kind === 'file' && /\.html$/i.test(entry.name) && entry.name !== 'admin.html') {
-        pageHandles[entry.name] = entry;
-      }
+      var listing = await api('');
+      var htmlFiles = listing.filter(function (f) { return /\.html$/i.test(f.name) && f.name !== 'admin.html'; });
+      if (!htmlFiles.length) throw new Error('В репозитории нет html-страниц');
+      pages = {};
+      htmlFiles.forEach(function (f) { pages[f.name] = { sha: f.sha }; });
+      pageSelect.innerHTML = htmlFiles.map(function (f) { return '<option>' + f.name + '</option>'; }).join('');
+      pageSelect.disabled = false;
+      localStorage.setItem('zvrn_gh_token', token);
+      welcome.style.display = 'none';
+      btnLogout.style.display = '';
+      statusEl.textContent = 'подключено · страниц: ' + htmlFiles.length;
+      loadPage(pageSelect.value);
+    } catch (e) {
+      statusEl.textContent = 'ошибка';
+      say(e.message);
+      token = '';
     }
-    var names = Object.keys(pageHandles).sort();
-    if (!names.length) { say('В папке нет html-страниц'); dirHandle = null; return; }
-    pageSelect.innerHTML = names.map(function (n) { return '<option>' + n + '</option>'; }).join('');
-    pageSelect.disabled = false;
-    welcome.style.display = 'none';
-    statusEl.textContent = 'папка открыта · страниц: ' + names.length;
-    loadPage(pageSelect.value);
+  }
+  function logout() {
+    token = '';
+    localStorage.removeItem('zvrn_gh_token');
+    pageSelect.disabled = true;
+    btnSave.disabled = true;
+    btnLogout.style.display = 'none';
+    welcome.style.display = '';
+    statusEl.textContent = 'нет токена';
   }
 
   async function loadPage(name) {
     if (dirty && !confirm('Есть несохранённые правки — сбросить и открыть ' + name + '?')) { pageSelect.value = currentPage; return; }
-    currentPage = name;
-    var file = await pageHandles[name].getFile();
-    var html = await file.text();
-    // srcdoc грузит относительные пути от документа — подставим base
-    if (!/<base /i.test(html)) {
-      html = html.replace(/<head>/i, '<head><base href="' + location.href.replace(/[^/]+$/, '') + '">');
-    }
-    frame.srcdoc = html;
-    setDirty(false);
+    try {
+      var f = await api(name);
+      currentPage = name;
+      currentSha = f.sha;
+      var html = decodeURIComponent(escape(atob(f.content.replace(/\n/g, ''))));
+      if (!/<base /i.test(html)) {
+        html = html.replace(/<head>/i, '<head><base href="https://' + OWNER.toLowerCase() + '.github.io/' + REPO + '/">');
+      }
+      frame.srcdoc = html;
+      setDirty(false);
+    } catch (e) { say(e.message); }
   }
 
   frame.addEventListener('load', function () {
@@ -132,25 +172,21 @@
     var doc = frame.contentDocument;
     if (!doc || !doc.body) return;
 
-    // не даём ссылкам уводить из редактора
     doc.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); }, true);
     doc.addEventListener('submit', function (e) { e.preventDefault(); }, true);
 
-    // стили-направляющие внутри страницы
     var st = doc.createElement('style');
     st.textContent =
-      '[data-ed]{cursor:text!important;transition:outline-color .2s;outline:2px dashed transparent;outline-offset:2px}' +
+      '[data-ed]{cursor:text!important;outline:2px dashed transparent;outline-offset:2px}' +
       '[data-ed]:hover{outline-color:rgba(244,119,57,.5)}' +
       '[data-ed]:focus{outline-color:#f47739;background:rgba(244,119,57,.06)}' +
-      'img,video{cursor:pointer}' +
-      'img:hover,video:hover{outline:3px solid #f47739;outline-offset:-3px}';
+      'img,video{cursor:pointer}img:hover,video:hover{outline:3px solid #f47739;outline-offset:-3px}';
+    st.setAttribute('data-admin', '');
     doc.head.appendChild(st);
 
-    // редактируемые текстовые блоки: те, где внутри только текст/инлайн-теги
-    var editableSel = 'h1,h2,h3,h4,p,li,a,span:not([class*="ic"]),b,i,em,strong,summary,label,figcaption,button,option';
-    doc.querySelectorAll(editableSel).forEach(function (el) {
+    var sel = 'h1,h2,h3,h4,p,li,a,span,b,i,em,strong,summary,label,figcaption,button,option';
+    doc.querySelectorAll(sel).forEach(function (el) {
       if (el.closest('script,style,svg')) return;
-      // не трогаем контейнеры с блочными детьми
       var hasBlock = Array.prototype.some.call(el.children, function (c) {
         return /^(DIV|P|SECTION|ARTICLE|UL|OL|LI|H[1-6]|FIGURE|FORM|TABLE|VIDEO|IMG|SVG)$/i.test(c.tagName);
       });
@@ -161,7 +197,6 @@
       el.addEventListener('input', function () { setDirty(true); });
     });
 
-    // замена картинок по клику
     doc.querySelectorAll('img, video').forEach(function (img) {
       img.addEventListener('click', function (e) {
         e.preventDefault(); e.stopPropagation();
@@ -176,68 +211,71 @@
   imgPicker.addEventListener('change', async function () {
     var f = imgPicker.files && imgPicker.files[0];
     imgPicker.value = '';
-    if (!f || !pendingImg || !dirHandle) { pendingImg = null; return; }
+    if (!f || !pendingImg) { pendingImg = null; return; }
+    var img = pendingImg; pendingImg = null;
     try {
-      var assets = await dirHandle.getDirectoryHandle('assets', { create: true });
-      var name = f.name.replace(/[^\w.\-а-яёА-ЯЁ]+/g, '-');
-      var fh = await assets.getFileHandle(name, { create: true });
-      var w = await fh.createWritable();
-      await w.write(f);
-      await w.close();
-      if (pendingImg.tagName === 'VIDEO') {
-        var img = pendingImg.ownerDocument.createElement('img');
-        img.src = 'assets/' + name;
-        img.alt = pendingImg.getAttribute('aria-label') || '';
-        pendingImg.replaceWith(img);
-        img.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); pendingImg = img; imgPicker.click(); }, true);
+      var name = 'assets/' + f.name.replace(/[^\w.\-а-яёА-ЯЁ]+/g, '-');
+      var buf = await f.arrayBuffer();
+      var bytes = new Uint8Array(buf), bin = '';
+      for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      var body = { message: 'admin: замена картинки ' + name, content: btoa(bin), branch: BRANCH };
+      // если файл уже есть — нужен sha
+      try { var ex = await api(name); body.sha = ex.sha; } catch (e) {}
+      await fetch('https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + name, {
+        method: 'PUT',
+        headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+      if (img.tagName === 'VIDEO') {
+        var im = img.ownerDocument.createElement('img');
+        im.src = name; im.alt = img.getAttribute('aria-label') || '';
+        img.replaceWith(im);
       } else {
-        pendingImg.src = 'assets/' + name;
-        pendingImg.removeAttribute('srcset');
+        img.src = name;
+        img.removeAttribute('srcset');
       }
       setDirty(true);
-      say('Картинка сохранена в assets/' + name);
-    } catch (e) {
-      say('Не удалось записать файл: ' + e.message);
-    }
-    pendingImg = null;
+      say('Картинка загружена в ' + name + ' — теперь сохраните страницу');
+    } catch (e) { say('Не удалось загрузить: ' + e.message); }
   });
 
   async function savePage() {
     if (!currentPage || !dirty) return;
     try {
       var doc = frame.contentDocument;
-      // снимаем служебные атрибуты перед записью
       doc.querySelectorAll('[data-ed]').forEach(function (el) {
         el.removeAttribute('contenteditable');
         el.removeAttribute('data-ed');
         el.removeAttribute('spellcheck');
       });
-      // убираем подсветку-стиль, который добавляли
-      doc.querySelectorAll('style').forEach(function (s) {
-        if (/data-ed/.test(s.textContent)) s.remove();
-      });
+      doc.querySelectorAll('style[data-admin]').forEach(function (s) { s.remove(); });
       var base = doc.querySelector('base');
       if (base) base.remove();
       var html = '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
-      var fh = pageHandles[currentPage];
-      var w = await fh.createWritable();
-      await w.write(html);
-      await w.close();
+      var res = await fetch('https://api.github.com/repos/' + OWNER + '/' + REPO + '/contents/' + currentPage, {
+        method: 'PUT',
+        headers: { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: 'admin: правка ' + currentPage, content: b64encode(html), sha: currentSha, branch: BRANCH })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      var j = await res.json();
+      currentSha = j.content.sha;
       setDirty(false);
-      say(currentPage + ' сохранена. Не забудьте git push.');
-      loadPage(currentPage); // перезагружаем, чтобы вернуть подсветку чисто
-    } catch (e) {
-      say('Ошибка записи: ' + e.message);
-    }
+      say(currentPage + ' уехала на сайт — обновится через ~1 мин');
+      loadPage(currentPage);
+    } catch (e) { say('Ошибка сохранения: ' + e.message); }
   }
 
-  document.getElementById('btnOpen').addEventListener('click', pickDir);
-  document.getElementById('btnOpen2').addEventListener('click', pickDir);
+  document.getElementById('btnToken').addEventListener('click', function () { login(tokenInput.value); });
+  tokenInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') login(tokenInput.value); });
   btnSave.addEventListener('click', savePage);
+  btnLogout.addEventListener('click', logout);
   pageSelect.addEventListener('change', function () { loadPage(pageSelect.value); });
   window.addEventListener('beforeunload', function (e) {
     if (dirty) { e.preventDefault(); e.returnValue = ''; }
   });
+
+  if (token) { welcome.style.display = 'none'; login(token); }
 })();
 </script>
 </body>
