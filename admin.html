@@ -239,6 +239,12 @@
       if (e.key === ' ' && e.target.closest && e.target.closest('summary[data-ed]')) {
         e.preventDefault();
         doc.execCommand('insertText', false, ' ');
+        return;
+      }
+      // Enter в однострочниках ломает разметку дивами — ставим <br>
+      if (e.key === 'Enter' && e.target.closest && e.target.closest('[data-ed]')) {
+        e.preventDefault();
+        doc.execCommand('insertLineBreak');
       }
     }, true);
 
@@ -361,6 +367,8 @@
       });
       doc.querySelectorAll('style[data-admin]').forEach(function (s) { s.remove(); });
       doc.querySelectorAll('[data-admin-ui]').forEach(function (el) { el.remove(); });
+      // виджет netlify identity подмешивает свои элементы в DOM — не писать их в файл
+      doc.querySelectorAll('#netlify-identity-widget,[id^="netlify-identity"]').forEach(function (el) { el.remove(); });
       doc.querySelectorAll('.faq details').forEach(function (d) { d.removeAttribute('open'); });
       // откатываем превью-адреса: blob:/raw → обратно в относительные assets/
       doc.querySelectorAll('[data-asset]').forEach(function (el) {
