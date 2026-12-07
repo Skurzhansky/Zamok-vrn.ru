@@ -238,9 +238,10 @@ section { padding-block: clamp(56px, 8vw, 104px); }
 
 /* ── cta-полоса ── */
 .cta-strip {
-  background: var(--navy); border-radius: 24px;
+  background: var(--navy);
+  margin-inline: calc(-1 * var(--pad-x));
   display: flex; align-items: center; justify-content: center; text-align: center; gap: 18px 28px; flex-wrap: wrap;
-  padding: clamp(28px, 4vw, 48px);
+  padding: clamp(28px, 4vw, 48px) var(--pad-x);
 }
 .cta-strip p { font-family: var(--font-disp); font-weight: 800; font-size: var(--step-mid); color: #fff; }
 
