@@ -343,7 +343,7 @@
   netlifyIdentity.on('login', function () { netlifyIdentity.close(); boot(); });
   netlifyIdentity.on('logout', function () { location.reload(); });
   netlifyIdentity.on('init', function (user) { if (user) boot(); });
-  if (typeof netlifyIdentity !== 'undefined') { netlifyIdentity.init(); }
+  if (typeof netlifyIdentity !== 'undefined') { netlifyIdentity.init({ APIUrl: NETLIFY + '/.netlify/identity' }); }
   if (ghToken) boot();
 })();
 </script>
