@@ -368,7 +368,7 @@ a.contact-big:hover { color: var(--orange); }
 .kh-cap { font-size: var(--step-small); color: var(--muted); margin-top: 10px; }
 
 /* ── крупный телефон вместо формы ── */
-.call-block { display: flex; flex-direction: column; gap: 18px; align-items: flex-start; }
+.call-block { display: flex; flex-direction: column; gap: 18px; align-items: center; text-align: center; }
 .call-phone {
   font-family: var(--font-disp); font-weight: 800; font-size: clamp(1.8rem, 3.4vw, 2.9rem);
   color: #fff; text-decoration: none; line-height: 1.1; letter-spacing: -0.01em;
