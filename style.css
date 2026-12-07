@@ -255,7 +255,8 @@ section { padding-block: clamp(56px, 8vw, 104px); }
 .foot-legal { padding-top: 24px; }
 .foot-legal p { font-size: var(--step-small); color: #8e9cb3; }
 .credits { margin-bottom: 12px; max-width: 92ch; }
-@media (max-width: 900px) { .foot-cols { grid-template-columns: 1fr 1fr; } }
+.foot-col a, .foot-col span, .credits { overflow-wrap: anywhere; }
+@media (max-width: 900px) { .foot-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 
 /* ── страницы услуг ── */
 .crumbs { font-size: var(--step-small); color: var(--muted); padding-block: 18px 0; }
@@ -329,7 +330,7 @@ a.contact-big:hover { color: var(--orange); }
 .chans { display: grid; }
 .chan { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 15px 0; border-bottom: 1px solid var(--line); text-decoration: none; }
 .chan .c-name { font-family: var(--font-disp); font-weight: 700; font-size: var(--step-lead); color: var(--navy); }
-.chan .c-val { font-size: var(--step-small); color: var(--muted); }
+.chan .c-val { font-size: var(--step-small); color: var(--muted); overflow-wrap: anywhere; text-align: right; }
 .chan:hover .c-name { color: var(--orange); }
 .contact-note { margin-top: 22px; font-size: var(--step-small); color: var(--muted); max-width: 40ch; }
 .geo-grid { display: grid; grid-template-columns: 7fr 5fr; gap: clamp(20px, 3vw, 44px); align-items: start; }
