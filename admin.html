@@ -201,6 +201,7 @@
     if (!doc || !doc.body) return;
 
     doc.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('[data-admin-ui]')) return;
       e.preventDefault(); e.stopPropagation();
       var t = e.target;
       if (t && (t.tagName === 'IMG' || t.tagName === 'VIDEO')) { pendingImg = t; imgPicker.click(); }
