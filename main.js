@@ -1,5 +1,4 @@
-/* zamok·vrn — interactions: nav, tear-off strips, service photo preview,
-   zigzag edges, reveal entrances, mailto forms */
+/* zamok·vrn — interactions: nav, reveal entrances, price picker, mailto forms */
 (function () {
   'use strict';
 
@@ -18,62 +17,16 @@
     });
   }
 
-  /* ---------- zigzag torn edges ---------- */
-  var TEETH = 60, W = 1200, H = 14, T = W / TEETH;
-  document.querySelectorAll('.zig[data-zig]').forEach(function (el) {
-    var up = el.getAttribute('data-zig') === 'up';
-    var d = up ? 'M0 ' + H : 'M0 0';
-    for (var x = 0; x < W; x += T) {
-      if (up) d += ' L' + (x + T / 2) + ' 0 L' + (x + T) + ' ' + H;
-      else d += ' L' + (x + T / 2) + ' ' + H + ' L' + (x + T) + ' 0';
-    }
-    d += up ? ' L' + W + ' ' + H + ' L' + W + ' 0 L0 0 Z' : ' L' + W + ' ' + H + ' L0 ' + H + ' Z';
-    el.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
-      '<path d="' + d + '" fill="' + (el.getAttribute('data-fill') || '#f2ead6') + '"/></svg>';
-  });
-
-  /* ---------- tear-off strips ---------- */
-  var stripsNote = document.querySelector('.strips-note');
-  var noteDefault = stripsNote ? stripsNote.textContent : '';
-  document.querySelectorAll('.strip').forEach(function (strip) {
-    strip.addEventListener('click', function (e) {
-      if (strip.classList.contains('torn')) return;
-      e.preventDefault();
-      var num = strip.getAttribute('data-copy') || strip.textContent.trim();
-      strip.classList.add('torn');
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(num).catch(function () { fallbackCopy(num); });
-      } else {
-        fallbackCopy(num);
-      }
-      if (stripsNote) {
-        stripsNote.innerHTML = 'Полоска оторвана — номер <a href="tel:+79610311690" style="color:inherit;border-bottom:2px solid currentColor;">+7 961 031-16-90</a> скопирован, можно звонить.';
-      }
+  /* ---------- price picker ---------- */
+  var picker = document.getElementById('pricePicker');
+  var out = document.getElementById('pickerOut');
+  if (picker && out) {
+    picker.addEventListener('click', function (e) {
+      var btn = e.target.closest('button');
+      if (!btn) return;
+      picker.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b === btn); });
+      out.innerHTML = btn.getAttribute('data-price') + '<small>' + btn.getAttribute('data-note') + '</small>';
     });
-  });
-  function fallbackCopy(text) {
-    var ta = document.createElement('textarea');
-    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); } catch (err) {}
-    document.body.removeChild(ta);
-  }
-
-  /* ---------- services: photograph preview ---------- */
-  var svcPhoto = document.getElementById('svcPhoto');
-  var svcCap = document.getElementById('svcPhotoCap');
-  var rows = document.querySelectorAll('.svc-row');
-  if (svcPhoto && rows.length) {
-    var swap = function (row) {
-      rows.forEach(function (r) { r.classList.toggle('active', r === row); });
-      svcPhoto.src = row.getAttribute('data-img');
-      if (svcCap) svcCap.textContent = row.getAttribute('data-cap') || '';
-    };
-    rows.forEach(function (row) {
-      row.addEventListener('mouseenter', function () { swap(row); });
-      row.addEventListener('focus', function () { swap(row); });
-    });
-    // touch: tapping a row still navigates; thumbnails are shown inline by CSS
   }
 
   /* ---------- reveal on scroll ---------- */
