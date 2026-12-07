@@ -192,7 +192,13 @@
       '[data-ed]{cursor:text!important;outline:2px dashed transparent;outline-offset:2px}' +
       '[data-ed]:hover{outline-color:rgba(244,119,57,.5)}' +
       '[data-ed]:focus{outline-color:#f47739;background:rgba(244,119,57,.06)}' +
-      'img,video{cursor:pointer}img:hover,video:hover{outline:3px solid #f47739;outline-offset:-3px}';
+      'img,video{cursor:pointer}img:hover,video:hover{outline:3px solid #f47739;outline-offset:-3px}' +
+      '.faq details{position:relative}' +
+      '[data-admin-ui]{font:700 13px Montserrat,sans-serif!important;box-sizing:border-box}' +
+      '.adm-del{position:absolute;top:14px;right:52px;width:26px;height:26px;border-radius:50%;border:0;background:#fdeede;color:#c45a28;cursor:pointer;line-height:1;padding:0}' +
+      '.adm-del:hover{background:#f47739;color:#fff}' +
+      '.adm-add{display:block;margin:14px 0 0;padding:12px 20px;border-radius:12px;border:2px dashed #f47739;background:#fff;color:#da632d;cursor:pointer;width:100%}' +
+      '.adm-add:hover{background:#fdeede}';
     st.setAttribute('data-admin', '');
     doc.head.appendChild(st);
 
@@ -207,6 +213,52 @@
       el.setAttribute('data-ed', '');
       el.setAttribute('spellcheck', 'false');
       el.addEventListener('input', function () { setDirty(true); });
+    });
+
+    // FAQ: держим раскрытым + удалить/добавить
+    function markEditable(el) {
+      el.setAttribute('contenteditable', 'true');
+      el.setAttribute('data-ed', '');
+      el.setAttribute('spellcheck', 'false');
+      el.addEventListener('input', function () { setDirty(true); });
+    }
+    function wireFaqItem(d) {
+      d.setAttribute('open', '');
+      if (d.querySelector('.adm-del')) return;
+      var del = doc.createElement('button');
+      del.className = 'adm-del'; del.setAttribute('data-admin-ui', '');
+      del.textContent = '×'; del.title = 'Удалить вопрос';
+      del.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        d.remove(); setDirty(true);
+      });
+      d.appendChild(del);
+    }
+    function wireEditableIn(root) {
+      root.querySelectorAll('h1,h2,h3,h4,p,li,a,span,b,i,em,strong,summary,label,figcaption,button,option').forEach(function (el) {
+        if (el.closest('script,style,svg,[data-admin-ui]')) return;
+        var hasBlock = Array.prototype.some.call(el.children, function (c) {
+          return /^(DIV|P|SECTION|ARTICLE|UL|OL|LI|H[1-6]|FIGURE|FORM|TABLE|VIDEO|IMG|SVG)$/i.test(c.tagName);
+        });
+        if (hasBlock || el.hasAttribute('data-ed')) return;
+        markEditable(el);
+      });
+    }
+    doc.querySelectorAll('.faq').forEach(function (box) {
+      box.querySelectorAll('details').forEach(wireFaqItem);
+      var add = doc.createElement('button');
+      add.className = 'adm-add'; add.setAttribute('data-admin-ui', '');
+      add.textContent = '+ Добавить вопрос–ответ';
+      add.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        var d = doc.createElement('details');
+        d.innerHTML = '<summary>Новый вопрос</summary><p>Ответ на вопрос.</p>';
+        box.insertBefore(d, add);
+        wireFaqItem(d);
+        wireEditableIn(d);
+        setDirty(true);
+      });
+      box.appendChild(add);
     });
 
     say('Страница готова к правке');
@@ -248,6 +300,8 @@
         el.removeAttribute('spellcheck');
       });
       doc.querySelectorAll('style[data-admin]').forEach(function (s) { s.remove(); });
+      doc.querySelectorAll('[data-admin-ui]').forEach(function (el) { el.remove(); });
+      doc.querySelectorAll('.faq details').forEach(function (d) { d.removeAttribute('open'); });
       var base = doc.querySelector('base');
       if (base) base.remove();
       var html = '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
