@@ -305,7 +305,16 @@
       var base = doc.querySelector('base');
       if (base) base.remove();
       var html = '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
-      var j = await apiPut(currentPage, { message: 'admin: правка ' + currentPage, content: b64encode(html), sha: currentSha, branch: BRANCH });
+      var j;
+      try {
+        j = await apiPut(currentPage, { message: 'admin: правка ' + currentPage, content: b64encode(html), sha: currentSha, branch: BRANCH });
+      } catch (e) {
+        // 409: файл менялся, пока правили — берём свежий sha и пробуем ещё раз
+        if (!/409/.test(e.message)) throw e;
+        var fresh = await api(currentPage);
+        currentSha = fresh.sha;
+        j = await apiPut(currentPage, { message: 'admin: правка ' + currentPage, content: b64encode(html), sha: currentSha, branch: BRANCH });
+      }
       currentSha = j.content.sha;
       setDirty(false);
       say(currentPage + ' уехала на сайт — обновится через ~1 мин');
