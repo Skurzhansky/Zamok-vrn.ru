@@ -371,3 +371,19 @@ a.contact-big:hover { color: var(--orange); }
 .call-phone:hover { color: var(--orange-l); }
 .call-phone.dark { color: var(--navy); }
 .call-phone.dark:hover { color: var(--orange-d); }
+
+/* ── кнопки мессенджеров ── */
+.msg-btns { display: inline-flex; gap: 10px; align-items: center; }
+.msg-btn {
+  width: 52px; height: 52px; border-radius: 14px; border: 2px solid var(--line); background: #fff;
+  display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
+  transition: transform .35s var(--ease), border-color .35s var(--ease), box-shadow .35s var(--ease);
+}
+.msg-btn svg { width: 26px; height: 26px; }
+.msg-btn.tg { color: #229ed9; }
+.msg-btn.wa { color: #25d366; }
+.msg-btn.max { color: #7b61ff; }
+.msg-btn:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.msg-btn.tg:hover { border-color: #229ed9; }
+.msg-btn.wa:hover { border-color: #25d366; }
+.msg-btn.max:hover { border-color: #7b61ff; }
