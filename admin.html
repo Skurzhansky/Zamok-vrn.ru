@@ -116,6 +116,8 @@
   // два бэкенда: Netlify Git Gateway (логин) или прямой GitHub API (токен)
   var NETLIFY = 'https://zamok-vrn.netlify.app';
   var GH_REPO = 'https://api.github.com/repos/Skurzhansky/Zamok-vrn.ru/contents/';
+  // превью картинок тянем с raw — Pages-деплой отстаёт на минуты и свежие файлы 404-ят
+  var RAW = 'https://raw.githubusercontent.com/Skurzhansky/Zamok-vrn.ru/' + BRANCH + '/';
   async function refreshJwt() {
     if (!jwtRefresh || Date.now() < jwtExp - 60000) return jwt;
     var r = await fetch(NETLIFY + '/.netlify/identity/token', {
@@ -188,6 +190,19 @@
       currentPage = name;
       currentSha = f.sha;
       var html = decodeURIComponent(escape(atob(f.content.replace(/\n/g, ''))));
+      html = html.replace(/\b(src|href|poster)="(assets\/[^"]+)"/g, function (m, a, p) { return a + '="' + RAW + p + '"'; });
+      html = html.replace(/\bsrcset="([^"]+)"/g, function (m, ss) {
+        return 'srcset="' + ss.split(',').map(function (p) {
+          p = p.trim();
+          return p.indexOf('assets/') === 0 ? RAW + p : p;
+        }).join(', ') + '"';
+      });
+      try {
+        var cf = await api('style.css');
+        var css = decodeURIComponent(escape(atob(cf.content.replace(/\n/g, ''))));
+        css = css.replace(/url\(\s*(['"]?)(?!https?:|data:|#|\/)/g, 'url($1' + RAW);
+        html = html.replace(/<\/head>/i, '<style data-admin>' + css + '</style></head>');
+      } catch (e) {}
       if (!/<base /i.test(html)) {
         html = html.replace(/<head>/i, '<head><base href="' + location.href.replace(/[^/]*$/, '') + '">');
       }
@@ -317,16 +332,21 @@
       var body = { message: 'admin: картинка ' + name, content: btoa(bin), branch: BRANCH };
       try { var ex = await api(name); body.sha = ex.sha; } catch (e) {}
       await apiPut(name, body);
+      var blobUrl = img.ownerDocument.defaultView.URL.createObjectURL(new Blob([buf]));
       if (img.tagName === 'VIDEO') {
         var im = img.ownerDocument.createElement('img');
-        im.src = name; im.alt = img.getAttribute('aria-label') || '';
+        im.src = blobUrl; im.alt = img.getAttribute('aria-label') || '';
+        im.setAttribute('data-asset', name);
         img.replaceWith(im);
       } else {
-        img.src = name;
+        img.src = blobUrl;
+        img.setAttribute('data-asset', name);
         img.removeAttribute('srcset');
       }
       setDirty(true);
-      say('Картинка загружена — сохраните страницу');
+      say(/\.(heic|heif)$/i.test(f.name)
+        ? 'Загружено, но HEIC может не открыться в Chrome — лучше JPG/PNG'
+        : 'Картинка загружена — сохраните страницу');
     } catch (e) { say('Не удалось загрузить: ' + e.message); }
   });
 
@@ -342,6 +362,24 @@
       doc.querySelectorAll('style[data-admin]').forEach(function (s) { s.remove(); });
       doc.querySelectorAll('[data-admin-ui]').forEach(function (el) { el.remove(); });
       doc.querySelectorAll('.faq details').forEach(function (d) { d.removeAttribute('open'); });
+      // откатываем превью-адреса: blob:/raw → обратно в относительные assets/
+      doc.querySelectorAll('[data-asset]').forEach(function (el) {
+        el.setAttribute('src', el.getAttribute('data-asset'));
+        el.removeAttribute('data-asset');
+      });
+      doc.querySelectorAll('[src],[href],[poster],[srcset]').forEach(function (el) {
+        ['src', 'href', 'poster'].forEach(function (a) {
+          var v = el.getAttribute(a);
+          if (v && v.indexOf(RAW) === 0) el.setAttribute(a, v.slice(RAW.length));
+        });
+        var ss = el.getAttribute('srcset');
+        if (ss && ss.indexOf(RAW) === 0) {
+          el.setAttribute('srcset', ss.split(',').map(function (p) {
+            p = p.trim();
+            return p.indexOf(RAW) === 0 ? p.slice(RAW.length) : p;
+          }).join(', '));
+        }
+      });
       var base = doc.querySelector('base');
       if (base) base.remove();
       var html = '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
