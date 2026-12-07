@@ -200,7 +200,7 @@ section { padding-block: clamp(56px, 8vw, 104px); }
 .price-extra .price-card { background: var(--bg-soft); border-color: transparent; }
 .price-extra .price-card h3 { min-height: 2.3em; }
 @media (max-width: 900px) { .price-cards, .price-extra { grid-template-columns: 1fr; } }
-.price-note { margin-top: 26px; font-size: var(--step-small); color: var(--muted); max-width: 72ch; }
+.price-note { margin-top: 26px; font-size: var(--step-small); color: var(--muted); max-width: 72ch; text-align: center; margin-inline: auto; }
 
 /* ── этапы ── */
 .stages { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(18px, 2.4vw, 36px); }
