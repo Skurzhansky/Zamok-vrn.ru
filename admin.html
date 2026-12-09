@@ -33,7 +33,6 @@
   #welcome h1 { font-family:"Montserrat",sans-serif; font-weight:800; font-size:26px; }
   #welcome p { color:var(--muted); max-width:56ch; }
   #welcome .note { font-size:13px; color:var(--muted); max-width:56ch; }
-  #welcome code { background:#fff; padding:2px 7px; border-radius:6px; }
   .loginrow { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
   .loginrow input { width:200px; padding:12px 16px; border:0; border-radius:10px; font-size:15px; box-shadow:0 2px 10px rgba(23,34,55,.12); }
   .btn { font-family:"Montserrat",sans-serif; font-weight:700; font-size:16px; background:var(--orange); color:#fff; border:0; border-radius:999px; padding:14px 30px; cursor:pointer; }
@@ -50,27 +49,20 @@
   <button id="btnSave" disabled>Сохранить на сайт</button>
   <button id="btnLogout" class="ghost" style="display:none">Выйти</button>
   <span class="hint">клик по тексту — правка · клик по картинке — замена · двойной клик по ссылке — адрес</span>
-  <span class="status" id="status">нет токена</span>
+  <span class="status" id="status">не вошли</span>
 </div>
 
 <div id="stage">
   <iframe id="frame" title="Предпросмотр страницы"></iframe>
   <div id="welcome">
     <h1>Редактор сайта</h1>
-    <p>Войдите по email и паролю, на которые вас пригласили. Правки сохраняются на сайт автоматически — обновление занимает пару минут.</p>
+    <p>Войдите по email и паролю. Правки применяются сразу — страница обновляется на сайте мгновенно.</p>
     <div class="loginrow">
       <input type="email" id="loginEmail" placeholder="Email" autocomplete="username">
       <input type="password" id="loginPass" placeholder="Пароль" autocomplete="current-password">
       <button class="btn" id="btnLogin">Войти</button>
     </div>
-    <p class="note" id="loginMsg">Нет приглашения? Попросите администратора сайта выслать его на вашу почту.</p>
-    <details style="margin-top:14px;max-width:56ch;">
-      <summary style="cursor:pointer;font-size:13px;color:var(--muted);">Вход по GitHub-токену (пока сайт тестируется на GitHub Pages)</summary>
-      <div style="display:flex;gap:10px;margin-top:10px;justify-content:center;">
-        <input type="password" id="tokenInput" placeholder="GitHub token (PAT)" autocomplete="off" style="width:320px;padding:12px 16px;border:0;border-radius:10px;font-size:15px;box-shadow:0 2px 10px rgba(23,34,55,.12);">
-        <button class="btn" id="btnToken">Войти</button>
-      </div>
-    </details>
+    <p class="note" id="loginMsg"></p>
   </div>
 </div>
 
@@ -80,7 +72,7 @@
 <script>
 (function () {
   'use strict';
-  var BRANCH = 'main';
+  var API = 'admin-api.php';
   var frame = document.getElementById('frame');
   var welcome = document.getElementById('welcome');
   var pageSelect = document.getElementById('pageSelect');
@@ -90,15 +82,9 @@
   var imgPicker = document.getElementById('imgPicker');
   var toast = document.getElementById('toast');
 
-  var pages = {};
   var currentPage = null;
-  var currentSha = null;
   var pendingImg = null;
   var dirty = false;
-  var ghToken = localStorage.getItem('zvrn_gh_token') || '';
-  var jwt = localStorage.getItem('zvrn_jwt') || '';
-  var jwtRefresh = localStorage.getItem('zvrn_refresh') || '';
-  var jwtExp = parseInt(localStorage.getItem('zvrn_exp') || '0', 10);
 
   function say(msg) {
     toast.textContent = msg;
@@ -111,98 +97,41 @@
     statusEl.classList.toggle('dirty', !!d);
     btnSave.disabled = !d;
   }
-  function b64encode(str) { return btoa(unescape(encodeURIComponent(str))); }
 
-  // два бэкенда: Netlify Git Gateway (логин) или прямой GitHub API (токен)
-  var NETLIFY = 'https://zamok-vrn.netlify.app';
-  var GH_REPO = 'https://api.github.com/repos/Skurzhansky/Zamok-vrn.ru/contents/';
-  // превью картинок тянем с raw — Pages-деплой отстаёт на минуты и свежие файлы 404-ят
-  var RAW = 'https://raw.githubusercontent.com/Skurzhansky/Zamok-vrn.ru/' + BRANCH + '/';
-  async function refreshJwt() {
-    if (!jwtRefresh || Date.now() < jwtExp - 60000) return jwt;
-    var r = await fetch(NETLIFY + '/.netlify/identity/token', {
-      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(jwtRefresh)
-    });
-    if (!r.ok) throw new Error('Сессия истекла — войдите заново');
-    var j = await r.json();
-    jwt = j.access_token; jwtRefresh = j.refresh_token; jwtExp = Date.now() + (j.expires_in || 3600) * 1000;
-    localStorage.setItem('zvrn_jwt', jwt); localStorage.setItem('zvrn_refresh', jwtRefresh); localStorage.setItem('zvrn_exp', String(jwtExp));
-    return jwt;
-  }
-  async function authHeaders() {
-    if (ghToken) return { 'Authorization': 'Bearer ' + ghToken };
-    var t = await refreshJwt();
-    if (!t) throw new Error('Сессия закончилась — войдите заново');
-    return { 'Authorization': 'Bearer ' + t };
-  }
-  function apiUrl(path) {
-    return ghToken
-      ? GH_REPO + path + (path.indexOf('?') < 0 ? '?ref=' + BRANCH : '')
-      : NETLIFY + '/.netlify/git/github/contents/' + path + '?ref=' + BRANCH;
-  }
-  function apiPutUrl(path) {
-    return ghToken ? GH_REPO + path : NETLIFY + '/.netlify/git/github/contents/' + path;
-  }
-  async function api(path, opts) {
+  async function api(query, opts) {
     opts = opts || {};
     opts.cache = 'no-store';
-    opts.headers = Object.assign(await authHeaders(), opts.headers);
-    var r = await fetch(apiUrl(path), opts);
-    if (r.status === 401) { throw new Error(ghToken ? 'Токен отклонён' : 'Сессия истекла'); }
-    if (!r.ok) { var t = await r.text(); throw new Error('HTTP ' + r.status + ': ' + t.slice(0, 160)); }
-    return r.json();
-  }
-  async function apiPut(path, bodyObj) {
-    var r = await fetch(apiPutUrl(path), {
-      method: 'PUT',
-      headers: Object.assign(await authHeaders(), { 'Content-Type': 'application/json' }),
-      body: JSON.stringify(bodyObj)
-    });
-    if (!r.ok) { var t = await r.text(); throw new Error('HTTP ' + r.status + ': ' + t.slice(0, 160)); }
-    return r.json();
+    var r = await fetch(API + '?' + query, opts);
+    var j;
+    try { j = await r.json(); } catch (e) { throw new Error('HTTP ' + r.status); }
+    if (r.status === 401) throw new Error('auth');
+    if (!j.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    return j;
   }
 
   async function boot() {
     statusEl.textContent = 'загружаю список страниц…';
     try {
-      var listing = await api('');
-      var htmlFiles = listing.filter(function (f) { return /\.html$/i.test(f.name) && f.name !== 'admin.html'; });
-      if (!htmlFiles.length) throw new Error('В репозитории нет html-страниц');
-      pages = {};
-      htmlFiles.forEach(function (f) { pages[f.name] = { sha: f.sha }; });
-      pageSelect.innerHTML = htmlFiles.map(function (f) { return '<option>' + f.name + '</option>'; }).join('');
+      var j = await api('a=list');
+      if (!j.files.length) throw new Error('На сайте нет html-страниц');
+      pageSelect.innerHTML = j.files.map(function (n) { return '<option>' + n + '</option>'; }).join('');
       pageSelect.disabled = false;
       welcome.style.display = 'none';
       btnLogout.style.display = '';
-      statusEl.textContent = 'подключено · страниц: ' + htmlFiles.length;
+      statusEl.textContent = 'подключено · страниц: ' + j.files.length;
       loadPage(pageSelect.value);
     } catch (e) {
-      statusEl.textContent = 'ошибка';
-      say(e.message);
+      statusEl.textContent = e.message === 'auth' ? 'не вошли' : 'ошибка';
+      if (e.message !== 'auth') say(e.message);
     }
   }
 
   async function loadPage(name) {
     if (dirty && !confirm('Есть несохранённые правки — сбросить и открыть ' + name + '?')) { pageSelect.value = currentPage; return; }
     try {
-      var f = await api(name);
+      var j = await api('a=get&f=' + encodeURIComponent(name));
       currentPage = name;
-      currentSha = f.sha;
-      var html = decodeURIComponent(escape(atob(f.content.replace(/\n/g, ''))));
-      html = html.replace(/\b(src|href|poster)="(assets\/[^"]+)"/g, function (m, a, p) { return a + '="' + RAW + p + '"'; });
-      html = html.replace(/\bsrcset="([^"]+)"/g, function (m, ss) {
-        return 'srcset="' + ss.split(',').map(function (p) {
-          p = p.trim();
-          return p.indexOf('assets/') === 0 ? RAW + p : p;
-        }).join(', ') + '"';
-      });
-      try {
-        var cf = await api('style.css');
-        var css = decodeURIComponent(escape(atob(cf.content.replace(/\n/g, ''))));
-        css = css.replace(/url\(\s*(['"]?)(?!https?:|data:|#|\/)/g, 'url($1' + RAW);
-        html = html.replace(/<\/head>/i, '<style data-admin>' + css + '</style></head>');
-      } catch (e) {}
+      var html = j.html;
       if (!/<base /i.test(html)) {
         html = html.replace(/<head>/i, '<head><base href="' + location.href.replace(/[^/]*$/, '') + '">');
       }
@@ -350,13 +279,12 @@
     if (!f || !pendingImg) { pendingImg = null; return; }
     var img = pendingImg; pendingImg = null;
     try {
-      var name = 'assets/' + f.name.replace(/[^\w.\-а-яёА-ЯЁ]+/g, '-');
       var buf = await f.arrayBuffer();
-      var bytes = new Uint8Array(buf), bin = '';
-      for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-      var body = { message: 'admin: картинка ' + name, content: btoa(bin), branch: BRANCH };
-      try { var ex = await api(name); body.sha = ex.sha; } catch (e) {}
-      await apiPut(name, body);
+      var fd = new FormData();
+      fd.append('a', 'upload');
+      fd.append('f', new Blob([buf]), f.name);
+      var j = await api('', { method: 'POST', body: fd });
+      var name = j.path;
       var blobUrl = img.ownerDocument.defaultView.URL.createObjectURL(new Blob([buf]));
       if (img.tagName === 'VIDEO') {
         var im = img.ownerDocument.createElement('img');
@@ -389,40 +317,21 @@
       // виджет netlify identity подмешивает свои элементы в DOM — не писать их в файл
       doc.querySelectorAll('#netlify-identity-widget,[id^="netlify-identity"]').forEach(function (el) { el.remove(); });
       doc.querySelectorAll('.faq details').forEach(function (d) { d.removeAttribute('open'); });
-      // откатываем превью-адреса: blob:/raw → обратно в относительные assets/
+      // откатываем превью-адреса: blob: → обратно в относительные assets/
       doc.querySelectorAll('[data-asset]').forEach(function (el) {
         el.setAttribute('src', el.getAttribute('data-asset'));
         el.removeAttribute('data-asset');
       });
-      doc.querySelectorAll('[src],[href],[poster],[srcset]').forEach(function (el) {
-        ['src', 'href', 'poster'].forEach(function (a) {
-          var v = el.getAttribute(a);
-          if (v && v.indexOf(RAW) === 0) el.setAttribute(a, v.slice(RAW.length));
-        });
-        var ss = el.getAttribute('srcset');
-        if (ss && ss.indexOf(RAW) === 0) {
-          el.setAttribute('srcset', ss.split(',').map(function (p) {
-            p = p.trim();
-            return p.indexOf(RAW) === 0 ? p.slice(RAW.length) : p;
-          }).join(', '));
-        }
-      });
       var base = doc.querySelector('base');
       if (base) base.remove();
       var html = '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
-      var j;
-      try {
-        j = await apiPut(currentPage, { message: 'admin: правка ' + currentPage, content: b64encode(html), sha: currentSha, branch: BRANCH });
-      } catch (e) {
-        // 409: файл менялся, пока правили — берём свежий sha и пробуем ещё раз
-        if (!/409/.test(e.message)) throw e;
-        var fresh = await api(currentPage);
-        currentSha = fresh.sha;
-        j = await apiPut(currentPage, { message: 'admin: правка ' + currentPage, content: b64encode(html), sha: currentSha, branch: BRANCH });
-      }
-      currentSha = j.content.sha;
+      await api('a=save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ f: currentPage, html: html })
+      });
       setDirty(false);
-      say(currentPage + ' уехала на сайт — обновится через ~1 мин');
+      say(currentPage + ' сохранена — уже на сайте');
       loadPage(currentPage);
     } catch (e) { say('Ошибка сохранения: ' + e.message); }
   }
@@ -431,35 +340,30 @@
     var msg = document.getElementById('loginMsg');
     msg.textContent = 'Вхожу…';
     try {
-      var r = await fetch(NETLIFY + '/.netlify/identity/token', {
-        method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: 'grant_type=password&username=' + encodeURIComponent(document.getElementById('loginEmail').value.trim()) + '&password=' + encodeURIComponent(document.getElementById('loginPass').value)
+      await api('a=login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: document.getElementById('loginEmail').value.trim(),
+          pass: document.getElementById('loginPass').value
+        })
       });
-      if (!r.ok) { var ej = {}; try { ej = await r.json(); } catch(_){} msg.textContent = 'Неверный email или пароль. (' + (ej.error_description || ej.msg || ('HTTP ' + r.status)) + ')'; return; }
-      var j = await r.json();
-      jwt = j.access_token; jwtRefresh = j.refresh_token; jwtExp = Date.now() + (j.expires_in || 3600) * 1000;
-      localStorage.setItem('zvrn_jwt', jwt); localStorage.setItem('zvrn_refresh', jwtRefresh); localStorage.setItem('zvrn_exp', String(jwtExp));
+      msg.textContent = '';
       boot();
-    } catch (e) { msg.textContent = 'Ошибка входа: ' + e.message; }
+    } catch (e) { msg.textContent = e.message === 'auth' ? 'Неверный email или пароль.' : 'Ошибка входа: ' + e.message; }
   });
   document.getElementById('loginPass').addEventListener('keydown', function (e) { if (e.key === 'Enter') document.getElementById('btnLogin').click(); });
-  var btnToken = document.getElementById('btnToken');
-  if (btnToken) btnToken.addEventListener('click', function () {
-    var v = document.getElementById('tokenInput').value.trim();
-    if (!v) return;
-    ghToken = v; localStorage.setItem('zvrn_gh_token', v); boot();
-  });
   btnSave.addEventListener('click', savePage);
-  btnLogout.addEventListener('click', function () {
-    ghToken = ''; localStorage.removeItem('zvrn_gh_token');
-    localStorage.removeItem('zvrn_jwt'); localStorage.removeItem('zvrn_refresh'); localStorage.removeItem('zvrn_exp'); location.reload();
+  btnLogout.addEventListener('click', async function () {
+    try { await api('a=logout'); } catch (e) {}
+    location.reload();
   });
   pageSelect.addEventListener('change', function () { loadPage(pageSelect.value); });
   window.addEventListener('beforeunload', function (e) {
     if (dirty) { e.preventDefault(); e.returnValue = ''; }
   });
 
-  if (jwt || ghToken) boot();
+  boot();
 })();
 </script>
 </body>
